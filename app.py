@@ -1,4 +1,4 @@
-"""Appli web locale « Mon budget » : lit et modifie ton plan financier Excel."""
+"""Appli web locale « Trésora » : lit et modifie ton plan financier Excel."""
 import json
 import math
 import os
@@ -16,8 +16,13 @@ ICI = Path(__file__).resolve().parent
 CONFIG = ICI / "config.json"
 SAUVEGARDES = ICI / "sauvegardes"
 FICHIERS = ICI / "fichiers"
-PAR_DEFAUT = Path(r"E:\Plan Financier Janvier decembre 2027.xlsx")
 PORT = 8765
+
+
+def par_defaut():
+    """Le plan de l'année en cours, à côté de l'appli puis dans le dossier parent (le premier qui existe)."""
+    nom = f"Plan Financier Janvier decembre {date.today().year}.xlsx"
+    return next((d / nom for d in (ICI, ICI.parent) if (d / nom).is_file()), ICI / nom)
 
 app = Flask(__name__)
 app.secret_key = secrets.token_hex(32)  # nouveau à chaque lancement : rien à garder secret sur le disque
@@ -27,10 +32,12 @@ app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 def fichier_actuel():
     if CONFIG.exists():
         try:
-            return Path(json.loads(CONFIG.read_text(encoding="utf-8"))["fichier"])
+            choisi = Path(json.loads(CONFIG.read_text(encoding="utf-8"))["fichier"])
+            if choisi.is_file():  # un chemin venu d'un autre PC (E:\...) ne doit pas masquer le plan trouvé ici
+                return choisi
         except (ValueError, KeyError):
             pass
-    return PAR_DEFAUT
+    return par_defaut()
 
 
 def choisir_fichier(chemin):

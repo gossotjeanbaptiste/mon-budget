@@ -3,7 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titre %}Mon budget{% endblock %}</title>
+  <title>{% block titre %}Trésora{% endblock %}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
   <script>
     // Thème choisi (sinon celui de Windows), appliqué avant l'affichage pour éviter un flash blanc.
@@ -30,7 +31,7 @@
 </head>
 <body class="bg-zinc-100 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 min-h-screen">
   <aside class="bg-white dark:bg-zinc-900 border-b lg:border-b-0 lg:border-r border-zinc-200 dark:border-zinc-800 lg:fixed lg:inset-y-0 lg:left-0 lg:w-60 flex lg:flex-col flex-wrap lg:flex-nowrap items-center lg:items-stretch gap-x-4 gap-y-2 px-5 py-3 lg:p-5">
-    <a href="{{ url_for('accueil') }}" class="text-lg font-semibold tracking-tight lg:mb-6 lg:px-3">Mon budget</a>
+    <a href="{{ url_for('accueil') }}" class="flex items-center gap-3 text-lg font-semibold tracking-tight lg:mb-6 lg:px-3"><img src="{{ url_for('static', filename='logo.png') }}" alt="" width="32" height="32" style="border-radius:8px">Trésora</a>
     <nav class="flex lg:flex-col gap-1 text-sm">
       {% for ep, nom, ico in [('accueil','Tableau de bord','<path d="M3 12l9-8 9 8M5 10v10h14V10"/>'),('operations','Opérations','<path d="M4 6h16M4 12h16M4 18h10"/>'),('fichier','Fichier','<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>')] %}
       <a href="{{ url_for(ep) }}" class="flex items-center gap-3 px-3 py-2 rounded-lg {{ 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-medium' if request.endpoint == ep else 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-white' }}"{{ ' aria-current="page"'|safe if request.endpoint == ep }}>

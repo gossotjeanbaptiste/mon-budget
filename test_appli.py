@@ -11,18 +11,44 @@ import pytest
 import app as appli
 from classeur import Classeur, ErreurClasseur, lire_operation
 
-F2027 = Path(os.environ.get("BUDGET_TEST_2027", r"E:\Plan Financier Janvier decembre 2027.xlsx"))
-F2026 = Path(os.environ.get("BUDGET_TEST_2026", r"E:\Plan Financier Janvier decembre 2026.xlsx"))
+def plan(annee):
+    """Le plan de l'année, à côté de l'appli ou dans le dossier parent (sauf variable BUDGET_TEST_AAAA)."""
+    nom = f"Plan Financier Janvier decembre {annee}.xlsx"
+    if f := os.environ.get(f"BUDGET_TEST_{annee}"):
+        return Path(f)
+    return next((d / nom for d in (appli.ICI, appli.ICI.parent) if (d / nom).is_file()), appli.ICI / nom)
+
+
+F2027, F2026 = plan(2027), plan(2026)
+
+
+def copie(source, cible):
+    if not source.is_file():
+        pytest.skip(f"plan Excel introuvable : {source.name}")  # sur GitHub, les vrais plans ne sont pas là
+    return Path(shutil.copy(source, cible))
 
 
 @pytest.fixture
 def f27(tmp_path):
-    return Path(shutil.copy(F2027, tmp_path / "plan2027.xlsx"))
+    return copie(F2027, tmp_path / "plan2027.xlsx")
 
 
 @pytest.fixture
 def f26(tmp_path):
-    return Path(shutil.copy(F2026, tmp_path / "plan2026.xlsx"))
+    return copie(F2026, tmp_path / "plan2026.xlsx")
+
+
+def test_fichier_par_defaut(tmp_path, monkeypatch):
+    appli_dir = tmp_path / "Appli budget"
+    appli_dir.mkdir()
+    monkeypatch.setattr(appli, "ICI", appli_dir)
+    monkeypatch.setattr(appli, "CONFIG", appli_dir / "config.json")
+    nom = f"Plan Financier Janvier decembre {date.today().year}.xlsx"
+    assert appli.fichier_actuel() == appli_dir / nom  # rien trouvé : l'appli démarre quand même
+    (tmp_path / nom).write_bytes(b"")
+    assert appli.fichier_actuel() == tmp_path / nom  # trouvé dans le dossier parent
+    (appli.CONFIG).write_text('{"fichier": "E:\\\\absent.xlsx"}', encoding="utf-8")
+    assert appli.fichier_actuel() == tmp_path / nom  # chemin d'un autre PC ignoré
 
 
 def op(**k):

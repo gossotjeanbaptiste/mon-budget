@@ -1,0 +1,67 @@
+# AGENTS.md
+
+Consignes pour tout agent de code qui travaille sur Trésora.
+
+## Le projet
+
+Trésora est une appli web locale pour Windows : un serveur Flask sur `127.0.0.1:8765` qui lit et modifie
+le plan financier Excel de l'année (`Plan Financier Janvier decembre AAAA.xlsx`). Voir `README.md` pour
+l'usage et `PRODUCT.md` pour l'intention produit.
+
+## Commandes
+
+```powershell
+python -m pip install -r requirements.txt pytest
+python app.py              # lance l'appli (ou double-clic sur « Lancer Trésora.bat »)
+python -m pytest           # toute la suite
+python -m pytest -k appli  # un sous-ensemble
+```
+
+## Arborescence
+
+- `app.py` : app Flask, routes et graphiques SVG.
+- `classeur.py` : lecture et écriture du classeur Excel (openpyxl), sauvegardes, validation des saisies.
+- `templates/` : pages Jinja (`base.html` et une page par onglet ; `_formulaire.html`, `_tableau.html` partagés).
+- `static/` : `app.css` (Tailwind déjà généré, versionné), `anim.js` et `logo.png` (logo sans texte, aussi icône d'onglet).
+- `.github/readme/logo.png` : logo avec le nom, pour le README.
+- `licences/polices/` : police Space Grotesk (OFL) utilisée pour le nom sur le logo.
+- `style.css`, `tailwind.config.js` : sources de `static/app.css`.
+- `test_appli.py` : pytest, sans réseau, sur des copies des plans Excel.
+- `Lancer Trésora.bat` : installe les dépendances manquantes puis lance l'appli.
+- Non versionnés : les `.xlsx`, `sauvegardes/`, `fichiers/` (fichiers chargés depuis la page Fichier) et `config.json`.
+
+## Règles de code
+
+- Ne jamais versionner ni modifier les fichiers Excel du propriétaire : ce sont ses vraies finances. Les tests
+  travaillent sur des copies.
+- Avant chaque écriture, une sauvegarde va dans `sauvegardes/` (20 dernières gardées). Ne jamais casser ce
+  mécanisme ni la protection contre les écritures concurrentes (empreinte vérifiée avant modification).
+- Aucun chemin absolu dans le code : tout part du dossier de l'appli (`Path(__file__).parent`).
+- Tout reste local : aucun appel réseau, aucun CDN. `static/app.css` est déjà généré ; ne le régénérer que si
+  des classes Tailwind sont ajoutées dans `templates/`
+  (`npx tailwindcss@3.4.17 -c tailwind.config.js -i style.css -o static/app.css --minify`).
+- Textes de l'interface et messages d'erreur en français, sans tiret long (—) ni point médian (·).
+- Toute logique nouvelle et non triviale s'accompagne d'un test dans `test_appli.py`.
+
+## Flux de travail Git et GitHub
+
+- Deux branches longues : `main` (ce qui est publié, les tags partent d'ici) et `dev` (intégration).
+  Jamais de commit direct sur l'une ou l'autre.
+- Chaque changement suit le même chemin, que l'agent fait lui-même avec `gh` :
+  1. une issue qui décrit le besoin (`gh issue create`, étiquette `enhancement`, `bug` ou `documentation`) ;
+  2. une branche partie de `dev`, nommée `feat/…`, `fix/…`, `docs/…` ou `chore/…` ;
+  3. des commits en français qui citent l'issue (`Refs #N`) ;
+  4. une PR vers `dev`, avec un résumé, la façon de tester et `Refs #N`.
+- PR empilées : quand un changement dépend d'un autre pas encore fusionné, sa branche part de la précédente
+  et sa PR vise la branche du dessous.
+- Fusion dans `dev` en commit de fusion (pas de squash), quand le propriétaire le demande.
+  Les branches restent en place après la fusion : ne jamais les supprimer.
+- Quand `dev` est prêt : une PR `dev` vers `main` qui liste les `Closes #N`, fusionnée elle aussi sur demande.
+
+## Versions et journal
+
+- Chaque changement notable s'ajoute à la section « Non publié » de `CHANGELOG.md`, dans le même commit.
+- À la publication d'une version : renommer « Non publié » en `[X.Y.Z] - AAAA-MM-JJ`, ouvrir une nouvelle
+  section « Non publié » vide, commiter (PR vers `dev`, puis `dev` vers `main`), puis pousser le tag `vX.Y.Z`
+  depuis `main`.
+- Ne jamais pousser un tag de version sans demande explicite du propriétaire du projet.

@@ -5,7 +5,7 @@
 web (local)
 
 ## Stack
-Python + Flask, openpyxl for the Excel workbook. Frontend: Jinja templates and a Tailwind stylesheet generated once into `static/app.css`, no build step at run time and no CDN, so the app works offline. Launched by `Lancer Mon budget.bat`.
+Python + Flask, openpyxl for the Excel workbook. Frontend: Jinja templates and a Tailwind stylesheet generated once into `static/app.css`, no build step at run time and no CDN, so the app works offline. Launched by `Lancer Trésora.bat`.
 
 ## Users
 The author: a student on Windows who tracks a personal yearly budget in an Excel workbook (one file per year) and wants to add and correct operations faster than in Excel.
@@ -20,7 +20,7 @@ Read and edit the yearly financial plan without opening Excel: see balances per 
 - Local only: listens on 127.0.0.1, CSRF token on every form, no network traffic.
 
 ## Brand Commitments
-Name: Mon budget (provisional). Interface language: French.
+Name: Trésora. Interface language: French.
 
 ## Evidence on Hand
 No users other than the author; do not invent any.

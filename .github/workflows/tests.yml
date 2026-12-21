@@ -1,4 +1,4 @@
-# Tests de Mon budget (python -m pytest, sous Windows comme l'appli), à chaque envoi sur main et sur chaque PR.
+# Tests de Trésora (python -m pytest, sous Windows comme l'appli), à chaque envoi sur main et sur chaque PR.
 # Les vrais plans Excel ne sont pas dans le dépôt : les tests qui en ont besoin sont sautés ici.
 name: Tests
 

@@ -1,4 +1,8 @@
-<h1 align="center">Mon budget</h1>
+<p align="center">
+  <img src=".github/readme/logo.png" alt="Trésora" width="160" height="160">
+</p>
+
+<h1 align="center">Trésora</h1>
 
 <p align="center">
   <b>Suivre son plan financier Excel sans ouvrir Excel.</b>
@@ -22,7 +26,7 @@ soldes par compte et par mois, ajout de dépenses, revenus et virements, correct
 ## Utilisation
 
 - **Prérequis** : Python 3.12 ou plus récent ([python.org](https://www.python.org/downloads/), cocher « Add python.exe to PATH »).
-- **Lancer** : double-clic sur `Lancer Mon budget.bat`. Il installe ce qui manque, puis le navigateur s'ouvre sur http://127.0.0.1:8765. Fermer la fenêtre noire arrête l'appli.
+- **Lancer** : double-clic sur `Lancer Trésora.bat`. Il installe ce qui manque, puis le navigateur s'ouvre sur http://127.0.0.1:8765. Fermer la fenêtre noire arrête l'appli.
 - **Fichier utilisé** : par défaut le plan de l'année en cours, cherché à côté de l'appli puis dans le dossier parent. Sinon, l'onglet « Fichier » permet d'en ouvrir un autre.
 - **Sauvegardes** : avant chaque modification, une copie du fichier va dans `sauvegardes\` (20 dernières gardées).
 - **Ferme le fichier dans Excel** avant d'ajouter ou de modifier une opération dans l'appli.

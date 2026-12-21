@@ -1,10 +1,10 @@
 # AGENTS.md
 
-Consignes pour tout agent de code qui travaille sur Mon budget.
+Consignes pour tout agent de code qui travaille sur Trésora.
 
 ## Le projet
 
-Mon budget est une appli web locale pour Windows : un serveur Flask sur `127.0.0.1:8765` qui lit et modifie
+Trésora est une appli web locale pour Windows : un serveur Flask sur `127.0.0.1:8765` qui lit et modifie
 le plan financier Excel de l'année (`Plan Financier Janvier decembre AAAA.xlsx`). Voir `README.md` pour
 l'usage et `PRODUCT.md` pour l'intention produit.
 
@@ -12,7 +12,7 @@ l'usage et `PRODUCT.md` pour l'intention produit.
 
 ```powershell
 python -m pip install -r requirements.txt pytest
-python app.py              # lance l'appli (ou double-clic sur « Lancer Mon budget.bat »)
+python app.py              # lance l'appli (ou double-clic sur « Lancer Trésora.bat »)
 python -m pytest           # toute la suite
 python -m pytest -k appli  # un sous-ensemble
 ```
@@ -22,10 +22,12 @@ python -m pytest -k appli  # un sous-ensemble
 - `app.py` : app Flask, routes et graphiques SVG.
 - `classeur.py` : lecture et écriture du classeur Excel (openpyxl), sauvegardes, validation des saisies.
 - `templates/` : pages Jinja (`base.html` et une page par onglet ; `_formulaire.html`, `_tableau.html` partagés).
-- `static/` : `app.css` (Tailwind déjà généré, versionné) et `anim.js`.
+- `static/` : `app.css` (Tailwind déjà généré, versionné), `anim.js` et `logo.png` (logo sans texte, aussi icône d'onglet).
+- `.github/readme/logo.png` : logo avec le nom, pour le README.
+- `licences/polices/` : police Bitcount Grid Double (OFL) utilisée pour le nom sur le logo.
 - `style.css`, `tailwind.config.js` : sources de `static/app.css`.
 - `test_appli.py` : pytest, sans réseau, sur des copies des plans Excel.
-- `Lancer Mon budget.bat` : installe les dépendances manquantes puis lance l'appli.
+- `Lancer Trésora.bat` : installe les dépendances manquantes puis lance l'appli.
 - Non versionnés : les `.xlsx`, `sauvegardes/`, `fichiers/` (fichiers chargés depuis la page Fichier) et `config.json`.
 
 ## Règles de code

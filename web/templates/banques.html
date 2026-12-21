@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block titre %}Banques · Trésora{% endblock %}
+{% block contenu %}
+{% set carte = "rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5" %}
+{% set champ = "rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" %}
+{% set doux = "text-zinc-500 dark:text-zinc-400" %}
+{% set bouton = "rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-4 py-2" %}
+{% set bouton2 = "rounded-lg border border-zinc-300 dark:border-zinc-700 px-4 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800" %}
+<h1 class="text-2xl font-semibold tracking-tight mb-5">Banques</h1>
+
+<div class="grid gap-4 2xl:grid-cols-3 items-start">
+<div class="grid gap-4">
+<section class="{{ carte }}">
+  <div class="flex flex-wrap items-center gap-3 mb-1">
+    <h2 class="font-semibold">Comptes bancaires</h2>
+    {% if etat.comptes %}
+    <form method="post" action="{{ url_for('banques_synchroniser') }}" class="ml-auto"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="{{ bouton }}">Synchroniser</button></form>
+    {% endif %}
+  </div>
+  <p class="text-xs {{ doux }} mb-3">Via Enable Banking. C'est la seule fois où Trésora va sur internet, et seulement quand tu cliques.</p>
+  {% if etat.comptes %}
+  <form method="post" action="{{ url_for('banques_comptes') }}" id="correspondance"><input type="hidden" name="csrf" value="{{ csrf }}"></form>
+  <table class="w-full text-sm">
+    <thead><tr class="text-xs {{ doux }} text-left"><th class="font-medium py-1">Compte à la banque</th><th class="font-medium py-1">Dans le plan</th><th class="font-medium py-1 text-right">Solde banque</th><th></th></tr></thead>
+    <tbody>
+    {% for uid, cpt in etat.comptes.items() %}
+    <tr>
+      <td class="py-2 pr-3">{{ cpt.nom }}{% if cpt.fin %} <span class="{{ doux }}">···{{ cpt.fin }}</span>{% endif %}
+        <div class="text-xs {{ doux }}">{{ cpt.banque }}{% if cpt.jusqua %} · accès jusqu'au {{ cpt.jusqua[8:10] }}/{{ cpt.jusqua[5:7] }}/{{ cpt.jusqua[:4] }}{% endif %}</div></td>
+      <td class="py-2 pr-3"><select name="plan_{{ uid }}" form="correspondance" aria-label="Compte du plan pour {{ cpt.nom }}" class="{{ champ }} w-full">
+        <option value="">Ne pas synchroniser</option>
+        {% for c in comptes %}<option {{ 'selected' if cpt.plan == c }}>{{ c }}</option>{% endfor %}</select></td>
+      <td class="py-2 text-right num whitespace-nowrap">{{ eur(cpt.solde) }}</td>
+      <td class="py-2 px-3 text-right"><form method="post" action="{{ url_for('banques_oublier', uid=uid) }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="text-xs {{ doux }} hover:text-zinc-900 dark:hover:text-white" title="Ne plus relier ce compte">Retirer</button></form></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <button form="correspondance" class="{{ bouton2 }} mt-3">Enregistrer la correspondance</button>
+  {% else %}
+  <p class="text-sm {{ doux }}">Aucun compte relié pour l'instant.</p>
+  {% endif %}
+
+  <div class="border-t border-zinc-200 dark:border-zinc-800 mt-3 pt-5">
+  {% if etat.app_id and cle_ok and not cle_ouverte %}
+    <form method="post" action="{{ url_for('banques_deverrouiller') }}" class="flex flex-wrap gap-3 items-end"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="text-sm flex-1 min-w-48">Mot de passe de la clé
+        <input type="password" name="mot_de_passe" required autocomplete="current-password" class="{{ champ }} mt-1 w-full"></label>
+      <button class="{{ bouton }}">Déverrouiller</button>
+    </form>
+    <p class="text-xs {{ doux }} mt-2">Une fois par lancement de Trésora, avant de synchroniser ou de relier une banque.</p>
+  {% elif not (etat.app_id and cle_ok) %}
+    <p class="text-sm {{ doux }}">Renseigne d'abord ton application Enable Banking (bloc « Réglages » ci-dessous).</p>
+  {% elif not etat.liste %}
+    <form method="post" action="{{ url_for('banques_liste') }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="{{ bouton2 }}">+ Relier une banque</button>
+      <span class="text-xs {{ doux }} ml-1">Charge la liste des banques françaises.</span></form>
+  {% else %}
+    <form method="post" action="{{ url_for('banques_relier') }}" class="flex flex-wrap gap-3 items-end"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="text-sm flex-1 min-w-48">Relier une banque
+        <input list="liste-banques" name="banque" required placeholder="Tape le nom de ta banque" class="{{ champ }} mt-1 w-full"></label>
+      <datalist id="liste-banques">{% for nom in etat.liste|sort %}<option value="{{ nom }}">{% endfor %}</datalist>
+      <button class="{{ bouton }}">Relier</button>
+    </form>
+    <p class="text-xs {{ doux }} mt-2">Tu valides l'accès sur le site de ta banque : Trésora ne voit jamais tes identifiants.</p>
+  {% endif %}
+  </div>
+</section>
+
+<section class="{{ carte }}">
+  <h2 class="font-semibold mb-3">Importer un relevé</h2>
+  <form method="post" action="{{ url_for('banques_releve') }}" enctype="multipart/form-data" class="flex flex-wrap gap-3 items-center"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="file" name="releve" accept=".csv,.ofx,.qfx,.txt" required aria-label="Relevé CSV ou OFX" class="text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-zinc-900 dark:file:bg-zinc-100 file:text-white dark:file:text-zinc-900 file:px-4 file:py-2">
+    <select name="compte" aria-label="Compte du plan" class="{{ champ }}">{% for c in comptes %}<option>{{ c }}</option>{% endfor %}</select>
+    <button class="{{ bouton }}">Lire le relevé</button>
+  </form>
+  <p class="text-xs {{ doux }} mt-2">Fichier CSV ou OFX téléchargé depuis l'espace client de ta banque. Il est lu sur ton PC, sans connexion.</p>
+</section>
+
+<details class="{{ carte }}"{{ ' open' if not (etat.app_id and cle_ok) }}>
+  <summary class="font-semibold cursor-pointer">Réglages Enable Banking</summary>
+  <ol class="text-sm {{ doux }} mt-3 grid gap-1">
+    <li>1. Crée un compte sur enablebanking.com, puis une application de <b>production</b>.</li>
+    <li>2. Adresse de retour à déclarer : <code class="text-zinc-900 dark:text-white">{{ retour }}</code></li>
+    <li>3. Active-la en reliant tes comptes (« Activate by linking accounts ») : mode gratuit, pour tes propres comptes.</li>
+    <li>4. Colle ici l'identifiant de l'application et envoie sa clé privée.</li>
+  </ol>
+  <form method="post" action="{{ url_for('banques_reglages') }}" enctype="multipart/form-data" class="grid gap-3 mt-3"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="text-sm">Identifiant de l'application
+      <input type="text" name="app_id" value="{{ etat.app_id }}" autocomplete="off" spellcheck="false" class="{{ champ }} mt-1 w-full"></label>
+    <label class="text-sm">Clé privée (fichier .pem ou .key){% if cle_ok %} <span class="{{ doux }}">— déjà enregistrée</span>{% endif %}
+      <input type="file" name="cle" accept=".pem,.key" class="mt-1 block text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-zinc-900 dark:file:bg-zinc-100 file:text-white dark:file:text-zinc-900 file:px-4 file:py-2"></label>
+    <label class="text-sm">Mot de passe pour chiffrer la clé <span class="{{ doux }}">(8 caractères au moins, à retenir)</span>
+      <input type="password" name="mot_de_passe" minlength="8" autocomplete="new-password" class="{{ champ }} mt-1 w-full"></label>
+    <button class="{{ bouton }} justify-self-start">Enregistrer</button>
+    <p class="text-xs {{ doux }}">La clé est gardée chiffrée dans le dossier « banques » de l'appli ; sa version lisible ne reste qu'en mémoire. Tu peux ensuite supprimer ton fichier d'origine. Mot de passe oublié : envoie à nouveau la clé.</p>
+  </form>
+</details>
+</div>
+
+<section class="2xl:col-span-2 {{ carte }}">
+  <div class="flex flex-wrap gap-3 mb-1">
+    <h2 class="font-semibold">À valider · {{ etat.a_valider|length }} opération{{ 's' if etat.a_valider|length > 1 }}</h2>
+  </div>
+  {% if etat.a_valider %}
+  <form method="post" action="{{ url_for('banques_valider') }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead><tr class="text-xs {{ doux }} text-left">
+      <th class="py-1 pr-3"><input type="checkbox" checked aria-label="Tout cocher" onclick="for (const c of this.form.querySelectorAll('[name=choix]')) c.checked = this.checked" class="h-4 w-4"></th>
+      <th class="font-medium py-1 pr-3">Date</th><th class="font-medium py-1 pr-3">Libellé</th><th class="font-medium py-1 pr-3">Compte</th>
+      <th class="font-medium py-1 pr-3">Catégorie</th><th class="font-medium py-1 px-4 text-center">Pour {{ proche }}</th><th class="font-medium py-1 text-right">Montant</th>
+    </tr></thead>
+    <tbody>
+    {% for a in etat.a_valider %}
+    <tr class="border-t border-zinc-100 dark:border-zinc-800">
+      <td class="py-2 pr-3"><input type="checkbox" name="choix" value="{{ a.cle }}" checked aria-label="Choisir {{ a.libelle }}" class="h-4 w-4"></td>
+      <td class="py-2 pr-3 num whitespace-nowrap">{{ a.date[8:10] }}/{{ a.date[5:7] }}</td>
+      <td class="py-2 pr-3">{{ a.libelle }}{% if a.source == 'relevé' %} <span class="text-[11px] border border-zinc-300 dark:border-zinc-700 rounded-full px-2 ml-1">relevé</span>{% endif %}</td>
+      <td class="py-2 pr-3 whitespace-nowrap">{{ a.compte }}</td>
+      <td class="py-2 pr-3"><select name="categorie_{{ a.cle }}" aria-label="Catégorie de {{ a.libelle }}" class="{{ champ }} w-full">
+        <option value="">Sans catégorie</option>
+        {% for c in categories %}<option {{ 'selected' if a.categorie == c }}>{{ c }}</option>{% endfor %}</select></td>
+      <td class="py-2 px-4 text-center"><input type="checkbox" name="proche_{{ a.cle }}" aria-label="Pour {{ proche }}" class="h-4 w-4"></td>
+      <td class="py-2 text-right num whitespace-nowrap {{ 'text-emerald-700 dark:text-emerald-400' if a.montant > 0 }}">{{ '+' if a.montant > 0 }}{{ eur(a.montant) }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="flex flex-wrap gap-3 mt-3">
+    <button name="action" value="ajouter" class="{{ bouton }}">Ajouter la sélection au plan</button>
+    <button name="action" value="ignorer" class="{{ bouton2 }}">Ignorer la sélection</button>
+  </div>
+  <p class="text-xs {{ doux }} mt-2">Une sauvegarde du fichier est faite avant l'écriture, comme pour un ajout à la main. Les opérations déjà dans le plan (même compte, même montant, à 3 jours près) ne sont pas proposées.</p>
+  </form>
+  {% else %}
+  <p class="text-sm {{ doux }}">Rien à valider. Synchronise tes comptes ou importe un relevé.</p>
+  {% endif %}
+</section>
+</div>
+{% endblock %}

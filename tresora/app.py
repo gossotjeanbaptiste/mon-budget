@@ -8,12 +8,15 @@ from pathlib import Path
 from flask import Flask, abort, flash, redirect, render_template, request, send_file, session, url_for
 from werkzeug.utils import secure_filename
 
+from . import banques
 from .classeur import COMPTES, MOIS, Classeur, ErreurClasseur, lire_operation, lire_virement
 
 ICI = Path(__file__).resolve().parent.parent  # dossier de l'appli : config, sauvegardes et plans Excel y restent
 CONFIG = ICI / "config.json"
 SAUVEGARDES = ICI / "sauvegardes"
 FICHIERS = ICI / "fichiers"
+BANQUES = ICI / "banques"  # identifiant Enable Banking, clé privée chiffrée, comptes reliés : jamais dans le dépôt
+CLE = {"pem": ""}  # clé Enable Banking déchiffrée : en mémoire seulement, oubliée à l'arrêt de l'appli
 PORT = 8765
 
 
@@ -27,20 +30,32 @@ app.secret_key = secrets.token_hex(32)  # nouveau à chaque lancement : rien à 
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 
 
+def lire_config():
+    try:
+        return json.loads(CONFIG.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def ecrire_config(**k):
+    CONFIG.write_text(json.dumps(lire_config() | k, ensure_ascii=False), encoding="utf-8")
+
+
 def fichier_actuel():
-    if CONFIG.exists():
-        try:
-            choisi = Path(json.loads(CONFIG.read_text(encoding="utf-8"))["fichier"])
-            if choisi.is_file():  # un chemin venu d'un autre PC (E:\...) ne doit pas masquer le plan trouvé ici
-                return choisi
-        except (ValueError, KeyError):
-            pass
+    if f := lire_config().get("fichier"):
+        if Path(f).is_file():  # un chemin venu d'un autre PC (E:\...) ne doit pas masquer le plan trouvé ici
+            return Path(f)
     return par_defaut()
 
 
 def choisir_fichier(chemin):
     Classeur(chemin)  # refuse un fichier illisible avant de l'enregistrer comme fichier courant
-    CONFIG.write_text(json.dumps({"fichier": str(chemin)}, ensure_ascii=False), encoding="utf-8")
+    ecrire_config(fichier=str(chemin))
+
+
+def nom_proche():
+    """Personne pour qui une partie de l'argent est mise à part (« À exclure ? » dans l'Excel)."""
+    return lire_config().get("proche") or "un proche"
 
 
 def ouvrir():
@@ -61,7 +76,7 @@ def jeton_csrf():
 
 @app.context_processor
 def commun():
-    return {"csrf": session.get("csrf"), "nom_fichier": fichier_actuel().name, "eur": eur}
+    return {"csrf": session.get("csrf"), "nom_fichier": fichier_actuel().name, "eur": eur, "proche": nom_proche()}
 
 
 def eur(v):
@@ -372,3 +387,201 @@ def telecharger():
     if not f.is_file():
         abort(404)
     return send_file(f, as_attachment=True, download_name=f.name)
+
+
+@app.post("/reglages/proche")
+def regler_proche():
+    nom = " ".join((request.form.get("proche") or "").split())[:40]
+    ecrire_config(proche=nom)
+    flash(f"L'argent mis à part sera affiché « pour {nom or 'un proche'} ».", "ok")
+    return redirect(url_for("fichier"))
+
+
+# ---------- Banques : Enable Banking et relevés ----------
+def retour_banque():
+    return f"http://127.0.0.1:{PORT}{url_for('banques_retour')}"
+
+
+@app.get("/banques")
+def page_banques():
+    c = ouvrir()
+    if not c:
+        return redirect(url_for("fichier"))
+    etat = banques.charger(BANQUES)
+    return render_template("banques.html", etat=etat, comptes=COMPTES, categories=c.categories(), annee=c.annee(),
+                           cle_ok=banques.cle_enregistree(BANQUES), cle_ouverte=bool(CLE["pem"]), retour=retour_banque())
+
+
+def action_banque(fonction):
+    """Lance une action sur la page Banques ; une erreur s'affiche sans rien perdre de l'état."""
+    try:
+        if message := fonction():
+            flash(message, "ok")
+    except (banques.ErreurBanque, ErreurClasseur) as e:
+        flash(str(e), "erreur")
+    return redirect(url_for("page_banques"))
+
+
+@app.post("/banques/reglages")
+def banques_reglages():
+    def faire():
+        etat = banques.charger(BANQUES)
+        etat["app_id"] = (request.form.get("app_id") or "").strip()[:64]
+        envoi = request.files.get("cle")
+        if envoi and envoi.filename:
+            mdp = request.form.get("mot_de_passe", "")
+            chiffree = banques.chiffrer_cle(envoi.read(16 * 1024), mdp)
+            BANQUES.mkdir(exist_ok=True)
+            (BANQUES / "cle.pem").write_bytes(chiffree)
+            CLE["pem"] = banques.ouvrir_cle(BANQUES, mdp)
+        banques.enregistrer(BANQUES, etat)
+        return "Réglages Enable Banking enregistrés."
+    return action_banque(faire)
+
+
+@app.post("/banques/deverrouiller")
+def banques_deverrouiller():
+    def faire():
+        CLE["pem"] = banques.ouvrir_cle(BANQUES, request.form.get("mot_de_passe", ""))
+        return "Clé déverrouillée jusqu'à l'arrêt de Trésora."
+    return action_banque(faire)
+
+
+@app.post("/banques/liste")
+def banques_liste():
+    def faire():
+        etat = banques.charger(BANQUES)
+        etat["liste"] = banques.liste_banques(etat["app_id"], CLE["pem"])
+        banques.enregistrer(BANQUES, etat)
+        return f"{len(etat['liste'])} banques trouvées."
+    return action_banque(faire)
+
+
+@app.post("/banques/relier")
+def banques_relier():
+    etat = banques.charger(BANQUES)
+    nom = request.form.get("banque", "")
+    if nom not in etat["liste"]:
+        flash("Choisis une banque dans la liste.", "erreur")
+        return redirect(url_for("page_banques"))
+    session["banque_etat"] = secrets.token_urlsafe(16)  # vérifié au retour : la réponse vient bien de cette demande
+    try:
+        url = banques.demarrer(etat["app_id"], CLE["pem"], nom, "FR", session["banque_etat"],
+                               retour_banque(), etat["liste"][nom])
+    except banques.ErreurBanque as e:
+        flash(str(e), "erreur")
+        return redirect(url_for("page_banques"))
+    return redirect(url)
+
+
+@app.get("/banques/retour")
+def banques_retour():
+    def faire():
+        if request.args.get("error"):
+            raise banques.ErreurBanque(f"La banque n'a pas donné l'accès : {request.args.get('error_description') or request.args['error']}.")
+        attendu = session.pop("banque_etat", None)
+        if not attendu or request.args.get("state") != attendu or not request.args.get("code"):
+            raise banques.ErreurBanque("Retour de la banque inattendu : relance « Relier » depuis cette page.")
+        etat = banques.charger(BANQUES)
+        nouveaux = banques.ouvrir_session(etat["app_id"], CLE["pem"], request.args["code"])
+        for uid, cpt in nouveaux.items():  # même compte relié à nouveau : on garde son compte du plan
+            ancien = next((k for k, v in etat["comptes"].items() if (v["banque"], v["nom"], v["fin"]) == (cpt["banque"], cpt["nom"], cpt["fin"])), None)
+            if ancien:
+                cpt |= {"plan": etat["comptes"].pop(ancien)["plan"]}
+            etat["comptes"][uid] = cpt
+        banques.enregistrer(BANQUES, etat)
+        return f"{len(nouveaux)} compte{'s' if len(nouveaux) > 1 else ''} relié{'s' if len(nouveaux) > 1 else ''}. Choisis leur compte dans le plan, puis synchronise."
+    return action_banque(faire)
+
+
+@app.post("/banques/comptes")
+def banques_comptes():
+    def faire():
+        etat = banques.charger(BANQUES)
+        for uid, cpt in etat["comptes"].items():
+            choix = request.form.get(f"plan_{uid}", "")
+            cpt["plan"] = choix if choix in COMPTES else ""
+        banques.enregistrer(BANQUES, etat)
+        return "Correspondance des comptes enregistrée."
+    return action_banque(faire)
+
+
+@app.post("/banques/oublier/<uid>")
+def banques_oublier(uid):
+    def faire():
+        etat = banques.charger(BANQUES)
+        cpt = etat["comptes"].pop(uid, None)
+        banques.enregistrer(BANQUES, etat)
+        return f"{cpt['nom']} n'est plus relié à Trésora." if cpt else None
+    return action_banque(faire)
+
+
+@app.post("/banques/synchroniser")
+def banques_synchroniser():
+    def faire():
+        c = Classeur(fichier_actuel())
+        an, etat, cle = c.annee(), banques.charger(BANQUES), CLE["pem"]
+        relies = {uid: cpt for uid, cpt in etat["comptes"].items() if cpt["plan"]}
+        if not relies:
+            raise banques.ErreurBanque("Choisis d'abord, pour chaque compte relié, son compte dans le plan.")
+        candidats = []
+        for uid, cpt in relies.items():
+            # shortcut: au plus 89 jours en arrière, la limite que beaucoup de banques imposent sans nouvelle validation
+            debut = max(date(an, 1, 1), date.today() - timedelta(days=89))
+            if cpt["depuis"]:
+                debut = max(debut, date.fromisoformat(cpt["depuis"]))
+            for t in banques.transactions(etat["app_id"], cle, uid, debut):
+                if o := banques.depuis_banque(t, uid, cpt["plan"]):
+                    candidats.append(o)
+            cpt["solde"] = banques.solde(etat["app_id"], cle, uid)
+            cpt["depuis"] = (date.today() - timedelta(days=7)).isoformat()  # les opérations passées en retard sont rattrapées
+        ajoutes, deja, hors = banques.trier(candidats, etat, c.operations(), an)
+        banques.enregistrer(BANQUES, etat)
+        return f"Synchro faite : {ajoutes} nouvelle{'s' if ajoutes > 1 else ''} à valider, {deja} déjà dans le plan."
+    return action_banque(faire)
+
+
+@app.post("/banques/releve")
+def banques_releve():
+    def faire():
+        envoi, compte = request.files.get("releve"), request.form.get("compte")
+        if not envoi or not envoi.filename:
+            raise banques.ErreurBanque("Choisis le fichier du relevé.")
+        if compte not in COMPTES:
+            raise banques.ErreurBanque("Choisis le compte du plan concerné par ce relevé.")
+        c = Classeur(fichier_actuel())
+        etat = banques.charger(BANQUES)
+        ajoutes, deja, hors = banques.trier(banques.lire_releve(envoi.filename, envoi.read(), compte), etat, c.operations(), c.annee())
+        banques.enregistrer(BANQUES, etat)
+        return (f"Relevé lu : {ajoutes} nouvelle{'s' if ajoutes > 1 else ''} à valider, {deja} déjà dans le plan"
+                + (f", {hors} hors de {c.annee()} ignorée{'s' if hors > 1 else ''}." if hors else "."))
+    return action_banque(faire)
+
+
+@app.post("/banques/valider")
+def banques_valider():
+    def faire():
+        etat = banques.charger(BANQUES)
+        choisies = set(request.form.getlist("choix"))
+        lot = [a for a in etat["a_valider"] if a["cle"] in choisies]
+        if not lot:
+            raise banques.ErreurBanque("Coche au moins une opération.")
+        if request.form.get("action") == "ajouter":
+            c = Classeur(fichier_actuel())
+            cats = set(c.categories())
+            for a in lot:
+                d = date.fromisoformat(a["date"])
+                cat = request.form.get(f"categorie_{a['cle']}", "")
+                if d.year != c.annee() or a["compte"] not in COMPTES:
+                    raise banques.ErreurBanque(f"« {a['libelle']} » ne va pas dans ce plan (année ou compte différent).")
+                c.ajouter({"date": d, "compte": a["compte"], "libelle": a["libelle"], "categorie": cat if cat in cats else "",
+                           "montant": a["montant"], "remarque": "", "maman": request.form.get(f"proche_{a['cle']}") == "on"})
+            c.enregistrer(SAUVEGARDES)  # Excel d'abord : si l'écriture échoue, les opérations restent à valider
+            message = f"{len(lot)} opération{'s' if len(lot) > 1 else ''} ajoutée{'s' if len(lot) > 1 else ''} au plan."
+        else:
+            message = f"{len(lot)} opération{'s' if len(lot) > 1 else ''} ignorée{'s' if len(lot) > 1 else ''}."
+        etat["a_valider"] = [a for a in etat["a_valider"] if a["cle"] not in choisies]
+        etat["vus"] += [a["cle"] for a in lot]
+        banques.enregistrer(BANQUES, etat)
+        return message
+    return action_banque(faire)

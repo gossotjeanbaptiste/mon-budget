@@ -23,6 +23,17 @@
     </form>
   </section>
   <section class="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5">
+    <h2 class="font-semibold mb-3">Argent mis à part</h2>
+    <form method="post" action="{{ url_for('regler_proche') }}" class="grid gap-3">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="text-sm">Argent mis à part pour
+        <input type="text" name="proche" maxlength="40" value="{{ '' if proche == 'un proche' else proche }}" placeholder="un proche" class="{{ champ }}">
+      </label>
+      <button class="justify-self-start rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-4 py-2">Enregistrer</button>
+      <p class="text-xs text-zinc-500 dark:text-zinc-400">Exemple : Maman. Ce nom s'affiche dans la case du formulaire, le filtre des opérations et le tableau de bord. Dans l'Excel, c'est toujours la colonne « À exclure ? ».</p>
+    </form>
+  </section>
+  <section class="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5">
     <h2 class="font-semibold mb-3">Envoyer un fichier</h2>
     <form method="post" enctype="multipart/form-data" class="grid gap-3">
       <input type="hidden" name="csrf" value="{{ csrf }}">

@@ -80,7 +80,7 @@
   {# ---------- Répartition ---------- #}
   <section class="xl:col-span-4 {{ carte }} p-6">
     <h2 class="font-semibold">Répartition</h2>
-    <p class="text-xs {{ doux }} mb-4">Ce qu'il y a sur chaque compte (argent de maman et livrets bloqués compris)</p>
+    <p class="text-xs {{ doux }} mb-4">Ce qu'il y a sur chaque compte (argent mis à part pour {{ proche }} et livrets bloqués compris)</p>
     <div class="flex flex-wrap xl:flex-col 2xl:flex-row items-center gap-6">
       <svg viewBox="0 0 180 180" class="w-44 h-44 shrink-0" role="img" aria-label="Répartition du total sur mes comptes">
         <circle cx="90" cy="90" r="{{ rep.R }}" fill="none" stroke-width="18" class="stroke-zinc-100 dark:stroke-zinc-800"/>
@@ -102,7 +102,7 @@
       </ul>
     </div>
 
-    {% set qui = [('À moi', r.moi, 'bg-blue-600 dark:bg-blue-500'), ('À maman', r.maman, 'bg-zinc-400 dark:bg-zinc-500'),
+    {% set qui = [('À moi', r.moi, 'bg-blue-600 dark:bg-blue-500'), ('Pour ' ~ proche, r.maman, 'bg-zinc-400 dark:bg-zinc-500'),
                   ('Bloqué sur les livrets (20 € + 10 €)', r.total - r.moi - r.maman, 'bg-zinc-300 dark:bg-zinc-700')] %}
     {% set somme = qui|map(attribute=1)|map('abs')|sum or 1 %}
     <div class="mt-6 pt-5 border-t border-zinc-100 dark:border-zinc-800">
@@ -162,7 +162,7 @@
     <div class="flex gap-4 text-xs text-zinc-600 dark:text-zinc-400 mt-1 mb-3">
       <span class="flex items-center gap-1.5"><i class="inline-block w-2.5 h-2.5 rounded-sm bg-blue-600 dark:bg-blue-500"></i>Rentrées</span>
       <span class="flex items-center gap-1.5"><i class="inline-block w-2.5 h-2.5 rounded-sm bg-orange-500 dark:bg-orange-600"></i>Dépenses</span>
-      <span class="{{ doux }}">sans l'argent de maman ni les virements</span>
+      <span class="{{ doux }}">sans l'argent mis à part pour {{ proche }} ni les virements</span>
     </div>
     <svg viewBox="0 0 {{ g.W }} {{ g.H }}" class="w-full h-auto" role="img" aria-label="Rentrées et dépenses par mois">
       {% for l in g.lignes %}

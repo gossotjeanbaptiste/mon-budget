@@ -9,10 +9,13 @@ Les changements pas encore publiés vont dans « Non publié ».
 - Organisation du projet : `AGENTS.md`, `CLAUDE.md`, `PRODUCT.md`, ce journal, licence PolyForm Noncommercial et `README.md` (remplace `LISEZMOI.md`).
 - Tests lancés sur GitHub à chaque envoi (ceux qui ont besoin des vrais plans Excel y sont sautés).
 - Logo (un coffre ouvert au fond d'un trou de sable) dans la barre latérale et comme icône d'onglet.
+- Page Banques : relier ses comptes via Enable Banking (mode gratuit pour ses propres comptes) et synchroniser au clic, ou importer un relevé CSV ou OFX. Les nouvelles opérations sont proposées à valider (catégorie devinée, case « pour un proche ») avant d'être écrites dans le plan, avec sauvegarde. Celles déjà dans le plan (même compte, même montant, à 3 jours près) sont écartées.
+- Clé privée Enable Banking gardée chiffrée par un mot de passe, déverrouillée une fois par lancement.
 
 ### Modifié
 - L'appli s'appelle désormais Trésora ; le lanceur devient `Lancer Trésora.bat`.
 - Dépôt rangé : le code dans `tresora/`, l'interface dans `web/`, les tests dans `tests/`. L'appli se lance par `python -m tresora`.
+- « Maman » n'est plus écrit en dur : le nom de la personne pour qui l'argent est mis à part se règle dans la page Fichier (« un proche » par défaut).
 
 ### Corrigé
 - L'appli se lance sur un autre PC : plus aucun chemin vers `E:\`. Le plan de l'année en cours est cherché à côté de l'appli puis dans le dossier parent ; sinon la page Fichier s'ouvre. Un fichier choisi sur un autre PC et absent ici est ignoré.

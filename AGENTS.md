@@ -31,7 +31,8 @@ python -m pytest -k appli  # un sous-ensemble
 - `licences/polices/` : police Space Grotesk (OFL) utilisée pour le nom sur le logo.
 - `.github/` : `workflows/tests.yml` (tests à chaque envoi) et `readme/logo.png` (logo avec le nom).
 - `Lancer Trésora.bat` : installe les dépendances manquantes puis lance l'appli.
-- Non versionnés : les `.xlsx`, `sauvegardes/`, `fichiers/` (fichiers chargés depuis la page Fichier) et `config.json`.
+- Non versionnés : les `.xlsx`, `sauvegardes/`, `fichiers/` (fichiers chargés depuis la page Fichier), `banques/` (identifiant Enable Banking, clé privée chiffrée, comptes reliés, opérations à valider) et `config.json`.
+- Internet : seule la page Banques en utilise, vers `api.enablebanking.com`, et seulement sur un clic. La clé déchiffrée ne vit qu'en mémoire.
 
 ## Règles de code
 

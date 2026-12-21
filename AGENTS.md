@@ -20,8 +20,9 @@ python -m pytest -k appli  # un sous-ensemble
 ## Arborescence
 
 - `tresora/` : le code Python.
-  - `app.py` : app Flask, routes et graphiques SVG.
-  - `classeur.py` : lecture et écriture du classeur Excel (openpyxl), sauvegardes, validation des saisies.
+  - `app/` : app Flask, routes et graphiques SVG (constantes et objet `app` dans `__init__.py`).
+  - `classeur/` : lecture et écriture du classeur Excel (openpyxl), sauvegardes, validation des saisies.
+  - `banques/` : Enable Banking, relevés CSV et OFX, tri des opérations à valider.
   - `__main__.py` : point d'entrée (`python -m tresora`), ouvre le navigateur.
 - `web/` : l'interface.
   - `templates/` : pages Jinja (`base.html` et une page par onglet ; `_formulaire.html`, `_tableau.html` partagés).
@@ -41,10 +42,13 @@ python -m pytest -k appli  # un sous-ensemble
   travaillent sur des copies.
 - Avant chaque écriture, une sauvegarde va dans `sauvegardes/` (20 dernières gardées). Ne jamais casser ce
   mécanisme ni la protection contre les écritures concurrentes (empreinte vérifiée avant modification).
-- Aucun chemin absolu dans le code : tout part du dossier de l'appli (`ICI` dans `tresora/app.py`).
+- Aucun chemin absolu dans le code : tout part du dossier de l'appli (`ICI` dans `tresora/app/__init__.py`).
 - Tout reste local : aucun appel réseau, aucun CDN. `web/static/app.css` est déjà généré ; ne le régénérer que si
   des classes Tailwind sont ajoutées dans `web/templates/` (depuis la racine du dépôt :
   `npx tailwindcss@3.4.17 -c web/tailwind/tailwind.config.js -i web/tailwind/style.css -o web/static/app.css --minify`).
+- Une fonction (ou classe) par fichier, ré-exportée dans le `__init__.py` du paquet. On l'appelle par l'attribut du
+  paquet (`banques.charger(...)`, `appli.lire_config()`) pour que les tests puissent la remplacer. Les aides privées
+  commencent par `_`.
 - Textes de l'interface et messages d'erreur en français, sans tiret long (—) ni point médian (·).
 - Toute logique nouvelle et non triviale s'accompagne d'un test dans `tests/`.
 

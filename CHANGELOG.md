@@ -5,6 +5,8 @@ Les changements pas encore publiés vont dans « Non publié ».
 
 ## Non publié
 
+- Code rangé comme Fily : une fonction par fichier, ré-exportée dans le `__init__.py` de chaque paquet.
+
 - Installeur Windows `Tresora-X.Y.Z.msi` (PyInstaller + WiX), fabriqué et joint à la version GitHub à chaque tag. Version installée : données dans `%APPDATA%\Tresora`.
 
 ## 1.0.0 — 2026-12-21

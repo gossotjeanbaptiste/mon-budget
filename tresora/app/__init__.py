@@ -1,0 +1,83 @@
+"""Appli web locale « Trésora » : lit et modifie ton plan financier Excel."""
+import os
+import secrets
+import sys
+from pathlib import Path
+from flask import Flask
+
+ICI = Path(__file__).resolve().parents[2]  # dossier de l'appli : config, sauvegardes et plans Excel y restent
+# version installée (.msi) : le dossier d'installation est remplacé à chaque mise à jour, les données vont dans %APPDATA%
+DONNEES = Path(os.environ.get("APPDATA", Path.home())) / "Tresora" if getattr(sys, "frozen", False) else ICI
+DONNEES.mkdir(parents=True, exist_ok=True)
+CONFIG = DONNEES / "config.json"
+SAUVEGARDES = DONNEES / "sauvegardes"
+FICHIERS = DONNEES / "fichiers"
+BANQUES = DONNEES / "banques"  # identifiant Enable Banking, clé privée chiffrée, comptes reliés : jamais dans le dépôt
+CLE = {"pem": ""}  # clé Enable Banking déchiffrée : en mémoire seulement, oubliée à l'arrêt de l'appli
+PORT = 8765
+
+
+app = Flask(__name__, template_folder=ICI / "web" / "templates", static_folder=ICI / "web" / "static")
+app.secret_key = secrets.token_hex(32)  # nouveau à chaque lancement : rien à garder secret sur le disque
+app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
+
+
+PERIODES = {"1m": ("1 mois", 30), "3m": ("3 mois", 91), "6m": ("6 mois", 182), "an": ("Année", None)}
+
+
+# ---------- Banques : Enable Banking et relevés ----------
+
+# une fonction par fichier ; ré-exportées ici : appeler et remplacer (tests) par appli.nom
+from .par_defaut import par_defaut  # noqa: E402,F401
+from .lire_config import lire_config  # noqa: E402,F401
+from .ecrire_config import ecrire_config  # noqa: E402,F401
+from .fichier_actuel import fichier_actuel  # noqa: E402,F401
+from .choisir_fichier import choisir_fichier  # noqa: E402,F401
+from .nom_proche import nom_proche  # noqa: E402,F401
+from .ouvrir import ouvrir  # noqa: E402,F401
+from .jeton_csrf import jeton_csrf  # noqa: E402,F401
+from .connecte import connecte  # noqa: E402,F401
+from .exiger_connexion import exiger_connexion  # noqa: E402,F401
+from .connexion import connexion  # noqa: E402,F401
+from .quitter import quitter  # noqa: E402,F401
+from .deconnexion import deconnexion  # noqa: E402,F401
+from .commun import commun  # noqa: E402,F401
+from .eur import eur  # noqa: E402,F401
+from .echelle import echelle  # noqa: E402,F401
+from .barre import barre  # noqa: E402,F401
+from .graduations import graduations  # noqa: E402,F401
+from .court import court  # noqa: E402,F401
+from .graphique import graphique  # noqa: E402,F401
+from .fin_courbe import fin_courbe  # noqa: E402,F401
+from .fins_de_mois import fins_de_mois  # noqa: E402,F401
+from .courbe import courbe  # noqa: E402,F401
+from .repartition import repartition  # noqa: E402,F401
+from .variations import variations  # noqa: E402,F401
+from .accueil import accueil  # noqa: E402,F401
+from .contexte_formulaire import contexte_formulaire  # noqa: E402,F401
+from .operations import operations  # noqa: E402,F401
+from .ajouter import ajouter  # noqa: E402,F401
+from .ajouter_virement import ajouter_virement  # noqa: E402,F401
+from .trouver import trouver  # noqa: E402,F401
+from .modifier import modifier  # noqa: E402,F401
+from .empreinte import empreinte  # noqa: E402,F401
+from .fichier import fichier  # noqa: E402,F401
+from .telecharger import telecharger  # noqa: E402,F401
+from .regler_proche import regler_proche  # noqa: E402,F401
+from .retour_banque import retour_banque  # noqa: E402,F401
+from .page_banques import page_banques  # noqa: E402,F401
+from .action_banque import action_banque  # noqa: E402,F401
+from .banques_reglages import banques_reglages  # noqa: E402,F401
+from .banques_deverrouiller import banques_deverrouiller  # noqa: E402,F401
+from .banques_liste import banques_liste  # noqa: E402,F401
+from .banques_relier import banques_relier  # noqa: E402,F401
+from .banques_retour import banques_retour  # noqa: E402,F401
+from .banques_coller import banques_coller  # noqa: E402,F401
+from .finir_liaison import finir_liaison  # noqa: E402,F401
+from .lire_correspondance import lire_correspondance  # noqa: E402,F401
+from .banques_comptes import banques_comptes  # noqa: E402,F401
+from .banques_oublier import banques_oublier  # noqa: E402,F401
+from .banques_synchroniser import banques_synchroniser  # noqa: E402,F401
+from .banques_attente import banques_attente  # noqa: E402,F401
+from .banques_releve import banques_releve  # noqa: E402,F401
+from .banques_valider import banques_valider  # noqa: E402,F401

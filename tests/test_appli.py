@@ -125,7 +125,7 @@ def test_fichier_ouvert_dans_excel(f27, tmp_path, monkeypatch):
     def refus(*a):
         raise PermissionError
 
-    monkeypatch.setattr("tresora.classeur.os.replace", refus)
+    monkeypatch.setattr("os.replace", refus)
     with pytest.raises(ErreurClasseur, match="ouvert dans Excel"):
         c.enregistrer(tmp_path)
     assert not list(f27.parent.glob("tmp*.xlsx"))  # pas de fichier temporaire oublié
@@ -259,7 +259,7 @@ def test_banques_valider_virement_livret(f27, tmp_path, monkeypatch):
 @pytest.mark.sans_connexion_auto
 def test_connexion(tmp_path, monkeypatch):
     monkeypatch.setattr(appli, "CONFIG", tmp_path / "config.json")
-    monkeypatch.setattr(appli.time, "sleep", lambda s: None)
+    monkeypatch.setattr("time.sleep", lambda s: None)
     cl = appli.app.test_client()
     assert cl.get("/operations").headers["Location"].endswith("/connexion")  # tout passe par la connexion
     page = cl.get("/connexion").get_data(as_text=True)
@@ -284,7 +284,7 @@ def test_connexion(tmp_path, monkeypatch):
 
 def test_quitter(monkeypatch):
     arrets = []
-    monkeypatch.setattr(appli.threading, "Timer", lambda delai, f, args: type("T", (), {"start": lambda s: arrets.append(f)})())
+    monkeypatch.setattr("threading.Timer", lambda delai, f, args: type("T", (), {"start": lambda s: arrets.append(f)})())
     cl = appli.app.test_client()
     cl.get("/connexion")
     with cl.session_transaction() as s:

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ 'Trésora est fermé' if ferme else 'Connexion · Trésora' }}</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='intro.css') }}">
+  <script>
+    (function () {  // même thème que le reste de l'appli, appliqué avant l'affichage
+      var t = localStorage.getItem("theme");
+      if (t === "sombre" || (!t && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
+    })();
+  </script>
+</head>
+<body class="page-connexion">
+{% if ferme %}
+  <main class="carte-connexion">
+    <img src="{{ url_for('static', filename='logo.png') }}" alt="" width="80" height="80">
+    <h1>Trésora est fermé</h1>
+    <p>Tu peux fermer cet onglet. Pour le rouvrir, double-clique sur « Lancer Trésora.bat ».</p>
+  </main>
+{% else %}
+  <!-- Écran d'ouverture (static/intro.css) : une fois par onglet, et chaque lancement de Trésora passe par cette page -->
+  <div class="intro" aria-hidden="true">
+    <div class="intro-halo"></div>
+    <img class="intro-logo" src="{{ url_for('static', filename='logo.png') }}" alt="" width="144" height="144">
+    <p class="intro-nom">{% for l in "Trésora" %}<span style="--i:{{ loop.index0 }}">{{ l }}</span>{% endfor %}</p>
+    <span class="intro-accroche">Ton argent, au clair.</span>
+  </div>
+  <script>
+    // Retire l'écran avant le premier affichage d'un onglet qui l'a déjà vu ; un clic ou une touche le passe.
+    (function () {
+      var intro = document.querySelector(".intro"), vu = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      try { vu = vu || Boolean(sessionStorage.getItem("tresora-intro")); sessionStorage.setItem("tresora-intro", "1"); } catch (e) {}
+      function finir() { intro.remove(); removeEventListener("keydown", finir); }
+      if (vu) { intro.remove(); return; }
+      intro.addEventListener("animationend", function (e) { if (e.target === intro) finir(); });
+      intro.addEventListener("click", finir);
+      addEventListener("keydown", finir);
+    })();
+  </script>
+
+  <form method="post" class="carte-connexion">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <img src="{{ url_for('static', filename='logo.png') }}" alt="" width="80" height="80">
+    <h1>Trésora</h1>
+    <p>{{ "Choisis le mot de passe qui protégera Trésora sur ce PC." if premier else "Entre ton mot de passe pour ouvrir Trésora." }}</p>
+    <label>Mot de passe
+      <input type="password" name="mot_de_passe" required autofocus {{ 'minlength=8' if premier }}
+             autocomplete="{{ 'new-password' if premier else 'current-password' }}">
+    </label>
+    {% if premier %}
+    <label>Confirmer le mot de passe
+      <input type="password" name="confirmation" required minlength="8" autocomplete="new-password">
+    </label>
+    {% endif %}
+    {% if erreur %}<p class="erreur" role="alert">{{ erreur }}</p>{% endif %}
+    <button>{{ "Créer le mot de passe" if premier else "Se connecter" }}</button>
+  </form>
+{% endif %}
+</body>
+</html>

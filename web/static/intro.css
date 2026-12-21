@@ -1,0 +1,68 @@
+/* Page de connexion et écran d'ouverture, comme Fily, LMAgent et MyCMS : un halo doré s'allume, le coffre apparaît
+   dans un cercle de lumière qui s'ouvre, puis « Trésora » glisse et l'accroche monte ; enfin le logo grossit un peu et
+   l'écran s'efface. Un clic ou une touche le passe ; rien en mouvement si le système réduit les animations.
+   Feuille écrite à la main : app.css (Tailwind) n'est pas régénérée. */
+@font-face { font-family: "Space Grotesk"; src: url("SpaceGrotesk.ttf") format("truetype"); font-weight: 300 700; font-display: swap; }
+
+:root { --or: #f5c451; --fond: #f4f4f5; --texte: #18181b; --doux: #71717a; --carte: #fff; --bord: #e4e4e7; }
+.dark { --fond: #09090b; --texte: #f4f4f5; --doux: #a1a1aa; --carte: #18181b; --bord: #27272a; }
+
+.page-connexion {
+    min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 1rem;
+    background: radial-gradient(50vmax 50vmax at 50% 35%, color-mix(in srgb, var(--or) 12%, transparent), transparent 70%), var(--fond);
+    color: var(--texte); font-family: system-ui, "Segoe UI", sans-serif;
+}
+.carte-connexion {
+    width: 100%; max-width: 22rem; display: grid; gap: .75rem; padding: 1.75rem;
+    background: var(--carte); border: 1px solid var(--bord); border-radius: 1rem;
+    box-shadow: 0 20px 50px rgb(0 0 0 / .12);
+}
+.carte-connexion img { justify-self: center; width: 5rem; height: 5rem; border-radius: 1.1rem; }
+.carte-connexion h1 { margin: 0; text-align: center; font-size: 1.4rem; letter-spacing: -.01em; }
+.carte-connexion p { margin: 0; text-align: center; color: var(--doux); font-size: .875rem; }
+.carte-connexion label { font-size: .875rem; display: grid; gap: .3rem; }
+.carte-connexion input {
+    font: inherit; padding: .55rem .75rem; border-radius: .5rem; border: 1px solid var(--bord);
+    background: var(--fond); color: var(--texte);
+}
+.carte-connexion input:focus { outline: 2px solid #2563eb; outline-offset: 1px; }
+.carte-connexion button {
+    font: inherit; font-weight: 600; padding: .6rem; border: 0; border-radius: .5rem; cursor: pointer;
+    background: #1d4ed8; color: #fff; margin-top: .25rem;
+}
+.carte-connexion button:hover { background: #1e40af; }
+.carte-connexion .erreur { color: #b45309; }
+.dark .carte-connexion .erreur { color: #fcd34d; }
+
+.intro {
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; justify-items: center; gap: 1rem;
+    background: radial-gradient(40vmax 40vmax at 50% 42%, color-mix(in srgb, var(--or) 22%, transparent), transparent 70%), var(--fond);
+    cursor: pointer;
+    animation: intro-sortie .45s var(--ease) 1.9s forwards;
+}
+.intro-halo {
+    position: absolute; width: 18rem; height: 18rem; left: 50%; top: 42%; translate: -50% -50%; border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--or) 55%, transparent), transparent 65%);
+    animation: intro-halo .9s var(--ease) backwards;
+}
+.intro-logo {
+    position: relative; width: 9rem; height: 9rem; border-radius: 2rem;
+    filter: drop-shadow(0 18px 36px rgb(120 72 10 / .45));
+    animation: intro-revele .75s var(--ease) .15s backwards, intro-zoom .45s var(--ease) 1.9s forwards;
+}
+.intro-nom {
+    position: relative; margin: 0; font: 700 2.6rem/1 "Space Grotesk", system-ui, sans-serif; letter-spacing: -.02em;
+    color: var(--texte); display: flex;
+}
+.intro-nom span { animation: intro-lettre .45s var(--ease) backwards; animation-delay: calc(.7s + var(--i) * 45ms); }
+.intro-accroche { position: relative; color: var(--doux); animation: intro-monte .5s var(--ease) 1.15s backwards; }
+
+@keyframes intro-halo { from { opacity: 0; scale: .3; } }
+@keyframes intro-revele { from { clip-path: circle(0% at 50% 60%); scale: .85; filter: brightness(1.8) drop-shadow(0 0 0 transparent); } }
+@keyframes intro-lettre { from { opacity: 0; translate: -10px 0; } }
+@keyframes intro-monte { from { opacity: 0; translate: 0 10px; } }
+@keyframes intro-zoom { to { scale: 1.08; } }
+@keyframes intro-sortie { to { opacity: 0; visibility: hidden; } }
+
+@media (prefers-reduced-motion: reduce) { .intro { display: none; } }

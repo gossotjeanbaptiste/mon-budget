@@ -255,3 +255,41 @@ def test_banques_valider_virement_livret(f27, tmp_path, monkeypatch):
     assert sorted((o["compte"], o["montant"]) for o in legs) == [("Compte courant", 40.0), ("Livret jeune", -40.0)]
     assert round(r["total"] - avant["total"], 2) == -12.5  # le virement ne change pas le total, la dépense si
     assert banques.charger(appli.BANQUES)["a_valider"] == []
+
+
+@pytest.mark.sans_connexion_auto
+def test_connexion(tmp_path, monkeypatch):
+    monkeypatch.setattr(appli, "CONFIG", tmp_path / "config.json")
+    monkeypatch.setattr(appli.time, "sleep", lambda s: None)
+    cl = appli.app.test_client()
+    assert cl.get("/operations").headers["Location"].endswith("/connexion")  # tout passe par la connexion
+    page = cl.get("/connexion").get_data(as_text=True)
+    assert "Créer le mot de passe" in page and 'class="intro"' in page
+    with cl.session_transaction() as s:
+        jeton = s["csrf"]
+    assert "pas identiques" in cl.post("/connexion", data={"csrf": jeton, "mot_de_passe": "secret123", "confirmation": "autre1234"}).get_data(as_text=True)
+    assert cl.post("/connexion", data={"csrf": jeton, "mot_de_passe": "secret123", "confirmation": "secret123"}).status_code == 302
+    assert "secret123" not in appli.CONFIG.read_text(encoding="utf-8")  # seule une empreinte est gardée
+    assert cl.get("/fichier").status_code == 200
+    with cl.session_transaction() as s:
+        jeton = s["csrf"]
+    cl.post("/deconnexion", data={"csrf": jeton})
+    assert cl.get("/fichier").status_code == 302
+    with cl.session_transaction() as s:
+        jeton = s["csrf"]
+    assert "Se connecter" in cl.get("/connexion").get_data(as_text=True)
+    assert "incorrect" in cl.post("/connexion", data={"csrf": jeton, "mot_de_passe": "mauvais00"}).get_data(as_text=True)
+    assert cl.post("/connexion", data={"csrf": jeton, "mot_de_passe": "secret123"}).status_code == 302
+    assert cl.get("/fichier").status_code == 200
+
+
+def test_quitter(monkeypatch):
+    arrets = []
+    monkeypatch.setattr(appli.threading, "Timer", lambda delai, f, args: type("T", (), {"start": lambda s: arrets.append(f)})())
+    cl = appli.app.test_client()
+    cl.get("/connexion")
+    with cl.session_transaction() as s:
+        jeton = s["csrf"]
+    assert cl.post("/quitter").status_code == 400  # sans jeton : refusé
+    rep = cl.post("/quitter", data={"csrf": jeton})
+    assert "Trésora est fermé" in rep.get_data(as_text=True) and arrets == [appli.os._exit]

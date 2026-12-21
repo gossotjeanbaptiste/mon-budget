@@ -11,7 +11,7 @@ l'usage et `PRODUCT.md` pour l'intention produit.
 ## Commandes
 
 ```powershell
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt pytest
 python app.py              # lance l'appli (ou double-clic sur « Lancer Mon budget.bat »)
 python -m pytest           # toute la suite
 python -m pytest -k appli  # un sous-ensemble

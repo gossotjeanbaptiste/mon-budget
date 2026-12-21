@@ -5,6 +5,8 @@ Les changements pas encore publiés vont dans « Non publié ».
 
 ## Non publié
 
+## 1.1.1 — 2026-12-21
+
 ### Sécurité
 - Verrouillage automatique après 15 minutes sans activité : mot de passe redemandé et clé bancaire oubliée.
 

@@ -14,7 +14,7 @@ import tresora.app as appli
 @appli.app.route("/connexion", methods=["GET", "POST"])
 def connexion():
     empreinte_mdp = appli.lire_config().get("mot_de_passe")
-    erreur = ""
+    erreur = "Trésora s'est verrouillé après 15 minutes sans activité." if session.pop("verrouille", False) else ""
     if request.method == "POST":
         mdp = request.form.get("mot_de_passe", "")
         if not empreinte_mdp:  # premier lancement : on choisit le mot de passe
@@ -32,6 +32,7 @@ def connexion():
         if not erreur:
             session.clear()  # nouvelle session : un ancien cookie ne sert à rien après la connexion
             session["connecte"] = True
+            session["vu"] = appli.maintenant()
             return redirect(url_for("accueil"))
     return render_template("connexion.html", premier=not empreinte_mdp, erreur=erreur,
                            csrf=session.setdefault("csrf", secrets.token_hex(16)))

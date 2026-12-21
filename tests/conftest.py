@@ -8,7 +8,7 @@ import pytest
 import tresora.app as appli
 
 sys.path.insert(0, str(Path(__file__).parent))
-from plan_essai import plan_essai  # noqa: E402
+from aides import F2026, F2027, copie, plan_essai  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
@@ -44,6 +44,24 @@ def client():
     with cl.session_transaction() as s:
         cl.jeton = s["csrf"]
     return cl
+
+
+@pytest.fixture
+def f27(tmp_path):
+    return copie(F2027, tmp_path / "plan2027.xlsx")
+
+
+@pytest.fixture
+def f26(tmp_path):
+    return copie(F2026, tmp_path / "plan2026.xlsx")
+
+
+@pytest.fixture
+def cle_texte():
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    cle = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    return cle.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
 
 
 def pytest_configure(config):

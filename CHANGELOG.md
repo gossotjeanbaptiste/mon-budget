@@ -5,7 +5,7 @@ Les changements pas encore publiés vont dans « Non publié ».
 
 ## Non publié
 
-- Code rangé comme Fily : une fonction par fichier, ré-exportée dans le `__init__.py` de chaque paquet.
+- Code rangé comme Fily : une fonction par fichier, ré-exportée dans le `__init__.py` de chaque paquet, sans fonction imbriquée. Les méthodes de `Classeur` deviennent `classeur.nom(cl, ...)`. Tests : un test par fichier.
 - Sécurité (audit complet dans `docs/securite.md`) : un libellé de banque commençant par `=` n'est plus jamais écrit comme formule Excel ; seuls `127.0.0.1` et `localhost` sont servis (DNS rebinding) ; une seule écriture à la fois ; essais de mot de passe un par un ; en-têtes anti-cadre, sans cache et sans referer ; cookie `SameSite=Lax`.
 - Tests : 167 au lieu de 22, sur un plan factice (`tests/plan_essai.py`), donc aussi sur GitHub, sans les vrais plans. Tout le code est couvert.
 

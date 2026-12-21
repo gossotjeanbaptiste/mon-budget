@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titre %}Mon budget{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
+  <script>
+    // Thème choisi (sinon celui de Windows), appliqué avant l'affichage pour éviter un flash blanc.
+    (function () {
+      var t = localStorage.getItem("theme");
+      if (t === "sombre" || (!t && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.classList.add("dark");
+    })();
+    function basculerTheme(bouton) {
+      var changer = function () {
+        var sombre = document.documentElement.classList.toggle("dark");
+        localStorage.setItem("theme", sombre ? "sombre" : "clair");
+      };
+      // Révélation en cercle depuis le bouton (si le navigateur sait le faire et que l'animation n'est pas réduite).
+      if (!bouton || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) { changer(); return; }
+      var r = bouton.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2,
+          rayon = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      document.startViewTransition(changer).ready.then(function () {
+        document.documentElement.animate(
+          { clipPath: ["circle(0px at " + x + "px " + y + "px)", "circle(" + rayon + "px at " + x + "px " + y + "px)"] },
+          { duration: 450, easing: "cubic-bezier(.65,0,.35,1)", pseudoElement: "::view-transition-new(root)" });
+      }).catch(function () {});
+    }
+  </script>
+</head>
+<body class="bg-zinc-100 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 min-h-screen">
+  <aside class="bg-white dark:bg-zinc-900 border-b lg:border-b-0 lg:border-r border-zinc-200 dark:border-zinc-800 lg:fixed lg:inset-y-0 lg:left-0 lg:w-60 flex lg:flex-col flex-wrap lg:flex-nowrap items-center lg:items-stretch gap-x-4 gap-y-2 px-5 py-3 lg:p-5">
+    <a href="{{ url_for('accueil') }}" class="text-lg font-semibold tracking-tight lg:mb-6 lg:px-3">Mon budget</a>
+    <nav class="flex lg:flex-col gap-1 text-sm">
+      {% for ep, nom, ico in [('accueil','Tableau de bord','<path d="M3 12l9-8 9 8M5 10v10h14V10"/>'),('operations','Opérations','<path d="M4 6h16M4 12h16M4 18h10"/>'),('fichier','Fichier','<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>')] %}
+      <a href="{{ url_for(ep) }}" class="flex items-center gap-3 px-3 py-2 rounded-lg {{ 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-white font-medium' if request.endpoint == ep else 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-white' }}"{{ ' aria-current="page"'|safe if request.endpoint == ep }}>
+        <svg viewBox="0 0 24 24" class="w-4 h-4 hidden lg:block" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ ico|safe }}</svg>{{ nom }}</a>
+      {% endfor %}
+    </nav>
+    <a href="{{ url_for('operations') }}#ajouter" data-aimant class="lg:mt-6 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-3 py-2 text-center">+ Ajouter une opération</a>
+    <div class="ml-auto lg:ml-0 lg:mt-auto flex lg:flex-col items-center lg:items-stretch gap-3">
+      <span class="text-xs text-zinc-500 dark:text-zinc-400 truncate max-w-xs lg:px-3" title="{{ nom_fichier }}">{{ nom_fichier }}</span>
+      <button type="button" onclick="basculerTheme(this)" class="rounded-lg border border-zinc-300 dark:border-zinc-700 px-3 py-1.5 text-sm text-left hover:bg-zinc-100 dark:hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600" aria-label="Basculer entre le mode clair et le mode sombre" title="Mode clair / sombre">
+        <span data-pop class="inline-block dark:hidden" aria-hidden="true">☾ Mode sombre</span><span data-pop class="hidden dark:inline-block" aria-hidden="true">☀ Mode clair</span>
+      </button>
+    </div>
+  </aside>
+  <main class="lg:pl-60"><div class="px-5 xl:px-8 2xl:px-10 py-6">
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}
+    <div data-toast role="{{ 'alert' if cat == 'erreur' else 'status' }}" class="mb-4 rounded-xl px-4 py-3 text-sm {{ 'bg-amber-50 dark:bg-amber-950 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-900' if cat == 'erreur' else 'bg-emerald-50 dark:bg-emerald-950 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-900' }}">{{ msg }}</div>
+    {% endfor %}
+    {% block contenu %}{% endblock %}
+  </div></main>
+  <script src="{{ url_for('static', filename='anim.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+{% block titre %}Mon budget {{ r.annee }}{% endblock %}
+{% set carte = "rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800" %}
+{% set doux = "text-zinc-500 dark:text-zinc-400" %}
+{% set couleurs = [('bg-blue-600 dark:bg-blue-500', 'stroke-blue-600 dark:stroke-blue-500', 'text-blue-600 dark:text-blue-500'),
+                   ('bg-orange-600', 'stroke-orange-600', 'text-orange-600'),
+                   ('bg-teal-600', 'stroke-teal-600', 'text-teal-600')] %}
+{% macro variation(v, base=none) -%}
+  <span class="num font-medium {{ 'text-emerald-700 dark:text-emerald-400' if v > 0 else ('text-red-700 dark:text-red-400' if v < 0 else 'text-zinc-500 dark:text-zinc-400') }}">{{ '▲ +' if v > 0 else ('▼ ' if v < 0 else '') }}{{ eur(v) }}{% if base %} ({{ '+' if v > 0 }}{{ (v / base|abs * 100)|round(1)|string|replace('.', ',') }} %){% endif %}</span>
+{%- endmacro %}
+{% macro graphe_survol(c, lignes) -%}
+  {# Zones invisibles pour l'infobulle : data-x / data-ys en coordonnées du dessin, texte déjà formaté. #}
+  <line data-croix x1="0" x2="0" y1="{{ c.T }}" y2="{{ c.H - c.B }}" class="hidden stroke-zinc-400 dark:stroke-zinc-500" stroke-dasharray="3 3"/>
+  {% for z in c.zones %}<rect data-x="{{ z.x }}" data-ys="{{ z.ys|join(',') }}" data-lignes="{{ z.date }}|{{ lignes(z.p) }}" x="{{ z.x }}" y="0" width="{{ z.w }}" height="{{ c.H }}" fill="transparent"/>{% endfor %}
+{%- endmacro %}
+
+{% block contenu %}
+{% set libelle_periode = 'depuis le 1er janvier' if periode == 'an' else 'sur ' ~ PERIODES[periode][0] %}
+
+<div class="grid gap-4 xl:grid-cols-12 mb-4">
+  {# ---------- Grand chiffre + courbe ---------- #}
+  <section class="xl:col-span-8 {{ carte }} p-6">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h1 class="text-sm {{ doux }}">Mon argent · {{ r.annee }}</h1>
+        <div data-compte="{{ r.moi }}" class="text-5xl font-semibold tracking-tight num mt-1 {{ 'text-amber-700 dark:text-amber-400' if r.moi < 0 }}">{{ eur(r.moi) }}</div>
+        <div class="mt-2 text-sm">{{ variation(s.variations[0], s.debut[1]) }} <span class="{{ doux }}">{{ libelle_periode }}</span></div>
+      </div>
+      <div class="flex flex-col items-end gap-3">
+        {% if r.ecart|abs < 0.01 %}
+        <span class="rounded-full border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-xs px-3 py-1 inline-flex items-center gap-2"><span class="relative inline-flex w-2 h-2" aria-hidden="true"><span class="absolute -inset-1 rounded-full bg-emerald-500 respire"></span><span class="relative w-2 h-2 rounded-full bg-emerald-500"></span></span>À jour avec la banque</span>
+        {% else %}
+        <span class="rounded-full border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950 text-amber-900 dark:text-amber-200 text-xs px-3 py-1 num" title="Recopie tes soldes dans Synthèse (Excel), ou vérifie une opération">⚠ Écart de {{ eur(r.ecart) }} avec la banque</span>
+        {% endif %}
+        <nav class="inline-flex rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1 text-sm" aria-label="Période">
+          {% for k, (nom, _) in PERIODES.items() %}
+          <a href="{{ url_for('accueil', p=k) }}" class="px-3 py-1 rounded-md {{ 'bg-white dark:bg-zinc-950 shadow-sm font-medium' if k == periode else 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white' }}"{{ ' aria-current="true"'|safe if k == periode }}>{{ nom }}</a>
+          {% endfor %}
+        </nav>
+      </div>
+    </div>
+
+    <dl class="flex flex-wrap gap-x-8 gap-y-2 mt-5 text-sm">
+      <div><dt class="{{ doux }}">Total sur mes comptes</dt><dd class="num font-medium">{{ eur(r.total) }}</dd></div>
+      {% if r.fin is not none %}<div><dt class="{{ doux }}">Prévu fin {{ r.annee }}</dt><dd class="num font-medium {{ 'text-amber-700 dark:text-amber-400' if r.fin < 0 }}">{{ eur(r.fin) }}</dd></div>{% endif %}
+    </dl>
+
+    <div class="flex gap-4 text-xs text-zinc-600 dark:text-zinc-400 mt-5 mb-1">
+      <span class="flex items-center gap-1.5"><i class="inline-block w-4 h-0.5 bg-blue-600 dark:bg-blue-500"></i>À moi</span>
+      <span class="flex items-center gap-1.5"><i class="inline-block w-4 border-t-2 border-dashed border-zinc-400 dark:border-zinc-500"></i>Total sur mes comptes</span>
+    </div>
+    <div class="relative" data-graphe>
+      <svg viewBox="0 0 {{ s.W }} {{ s.H }}" class="w-full h-auto text-blue-600 dark:text-blue-500" role="img" aria-label="Évolution de mon argent, {{ libelle_periode }}">
+        <defs><linearGradient id="degrade-moi" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+        {% for l in s.lignes %}
+        <line x1="{{ s.G }}" x2="{{ s.W }}" y1="{{ l.y }}" y2="{{ l.y }}" class="{{ 'stroke-zinc-400 dark:stroke-zinc-600' if l.y == s.zero else 'stroke-zinc-200 dark:stroke-zinc-800' }}"/>
+        <text x="{{ s.G - 10 }}" y="{{ l.y + 4 }}" text-anchor="end" class="fill-zinc-500 dark:fill-zinc-400 text-[11px]">{{ l.txt }}</text>
+        {% endfor %}
+        {% for m in s.mois %}<text x="{{ m.cx }}" y="{{ s.H - 6 }}" text-anchor="middle" class="fill-zinc-500 dark:fill-zinc-400 text-[11px]">{{ m.court }}</text>{% endfor %}
+        <path data-fondu="300" d="{{ s.aire }}" fill="url(#degrade-moi)"/>
+        <path data-fondu="600" d="{{ s.traces[1] }}" fill="none" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round" class="stroke-zinc-400 dark:stroke-zinc-500"/>
+        <path data-trace d="{{ s.traces[0] }}" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke="currentColor"/>
+        <circle data-fondu="600" cx="{{ s.bouts[0][0] }}" cy="{{ s.bouts[0][1] }}" r="4" stroke-width="2" fill="currentColor" class="stroke-white dark:stroke-zinc-900"/>
+        <circle data-point r="4.5" stroke-width="2" fill="currentColor" class="hidden stroke-white dark:stroke-zinc-900"/>
+        <circle data-point r="4" stroke-width="2" class="hidden fill-zinc-400 dark:fill-zinc-500 stroke-white dark:stroke-zinc-900"/>
+        {% macro l_moi(p) %}À moi : {{ eur(p[1]) }}|Total sur mes comptes : {{ eur(p[2]) }}{% endmacro %}
+        {{ graphe_survol(s, l_moi) }}
+      </svg>
+      <div data-bulle class="hidden pointer-events-none absolute top-0 -translate-x-1/2 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs px-3 py-2 shadow-lg whitespace-nowrap num"></div>
+    </div>
+    <details class="mt-3 text-sm">
+      <summary class="cursor-pointer text-blue-700 dark:text-blue-400">Voir en tableau</summary>
+      <table class="w-full mt-2 text-sm num">
+        <tr class="{{ doux }} text-xs"><th class="text-left py-1">Fin de mois</th><th class="text-right">À moi</th><th class="text-right">Gagné / perdu</th><th class="text-right">Total sur mes comptes</th></tr>
+        {% for f in fins %}<tr class="border-t border-zinc-100 dark:border-zinc-800"><td class="py-1">{{ f.nom }}</td><td class="text-right">{{ eur(f.moi) }}</td><td class="text-right">{{ '+' if f.variation > 0 }}{{ eur(f.variation) }}</td><td class="text-right">{{ eur(f.p[2]) }}</td></tr>{% endfor %}
+      </table>
+    </details>
+  </section>
+
+  {# ---------- Répartition ---------- #}
+  <section class="xl:col-span-4 {{ carte }} p-6">
+    <h2 class="font-semibold">Répartition</h2>
+    <p class="text-xs {{ doux }} mb-4">Ce qu'il y a sur chaque compte (argent de maman et livrets bloqués compris)</p>
+    <div class="flex flex-wrap xl:flex-col 2xl:flex-row items-center gap-6">
+      <svg viewBox="0 0 180 180" class="w-44 h-44 shrink-0" role="img" aria-label="Répartition du total sur mes comptes">
+        <circle cx="90" cy="90" r="{{ rep.R }}" fill="none" stroke-width="18" class="stroke-zinc-100 dark:stroke-zinc-800"/>
+        {% for p in rep.parts %}{% if p.valeur > 0 %}
+        <circle data-anneau cx="90" cy="90" r="{{ rep.R }}" fill="none" stroke-width="18" stroke-dasharray="{{ p.dash }}" stroke-dashoffset="{{ p.offset }}" transform="rotate(-90 90 90)" class="{{ couleurs[loop.index0][1] }}"><title>{{ p.nom }} : {{ eur(p.valeur) }} ({{ p.pct }} %)</title></circle>
+        {% endif %}{% endfor %}
+        <text x="90" y="88" text-anchor="middle" class="fill-zinc-900 dark:fill-zinc-100 text-[17px] font-semibold num">{{ eur(r.total) }}</text>
+        <text x="90" y="106" text-anchor="middle" class="fill-zinc-500 dark:fill-zinc-400 text-[10px]">sur mes comptes</text>
+      </svg>
+      <ul class="flex-1 min-w-48 w-full space-y-3 text-sm">
+        {% for p in rep.parts %}
+        <li class="flex items-center gap-3">
+          <i class="w-2.5 h-2.5 rounded-sm shrink-0 {{ couleurs[loop.index0][0] }}"></i>
+          <span class="flex-1">{{ p.nom }}</span>
+          <span class="{{ doux }} num w-12 text-right">{{ p.pct }} %</span>
+          <span class="num font-medium w-24 text-right {{ 'text-amber-700 dark:text-amber-400' if p.valeur < 0 }}">{{ eur(p.valeur) }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    {% set qui = [('À moi', r.moi, 'bg-blue-600 dark:bg-blue-500'), ('À maman', r.maman, 'bg-zinc-400 dark:bg-zinc-500'),
+                  ('Bloqué sur les livrets (20 € + 10 €)', r.total - r.moi - r.maman, 'bg-zinc-300 dark:bg-zinc-700')] %}
+    {% set somme = qui|map(attribute=1)|map('abs')|sum or 1 %}
+    <div class="mt-6 pt-5 border-t border-zinc-100 dark:border-zinc-800">
+      <h3 class="text-sm font-medium mb-3">À qui est cet argent ?</h3>
+      <div class="flex gap-0.5 h-2.5 rounded-full overflow-hidden" aria-hidden="true">
+        {% for nom, val, cls in qui %}{% if val > 0 %}<span data-barre-h class="{{ cls }}" style="width: {{ (val / somme * 100)|round(1) }}%"></span>{% endif %}{% endfor %}
+      </div>
+      <ul class="mt-3 space-y-2 text-sm">
+        {% for nom, val, cls in qui %}
+        <li class="flex items-center gap-3"><i class="w-2.5 h-2.5 rounded-sm shrink-0 {{ cls }}"></i><span class="flex-1">{{ nom }}</span><span class="num font-medium {{ 'text-amber-700 dark:text-amber-400' if val < 0 }}">{{ eur(val) }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+</div>
+
+<div class="grid gap-4 lg:grid-cols-2 xl:grid-cols-12 mb-4">
+  {# ---------- Comptes ---------- #}
+  <section class="lg:col-span-2 xl:col-span-5 {{ carte }} p-6">
+    <h2 class="font-semibold">Mes comptes</h2>
+    <p class="text-xs {{ doux }} mb-2">Évolution {{ libelle_periode }}</p>
+    {% for nom in COMPTES %}{% set c = comptes[loop.index0] %}{% set i = 3 + loop.index0 %}
+    <div data-lift class="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 py-3 {{ 'border-t border-zinc-100 dark:border-zinc-800' if not loop.first }}">
+      <span class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold text-white {{ couleurs[loop.index0][0] }}" aria-hidden="true">{{ {'Compte courant': 'CC', 'Livret jeune': 'LJ', 'Livret A': 'LA'}[nom] }}</span>
+      <div class="min-w-0">
+        <div class="text-sm font-medium truncate">{{ nom }}</div>
+        <div class="text-xs whitespace-nowrap">{{ variation(c.variations[0]) }}</div>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="relative w-28 hidden sm:block" data-graphe>
+          <svg viewBox="0 0 {{ c.W }} {{ c.H }}" class="w-full h-auto {{ couleurs[loop.index0][2] }}" aria-hidden="true">
+            <defs><linearGradient id="degrade-{{ loop.index }}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".25"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs>
+            <path data-fondu="300" d="{{ c.aire }}" fill="url(#degrade-{{ loop.index }})"/>
+            <path data-trace d="{{ c.traces[0] }}" fill="none" stroke-width="2" stroke-linejoin="round" stroke="currentColor"/>
+            <circle data-point r="3.5" fill="currentColor" class="hidden"/>
+            {% macro l_cpt(p) %}{{ nom }} : {{ eur(p[i]) }}{% endmacro %}
+            {{ graphe_survol(c, l_cpt) }}
+          </svg>
+          <div data-bulle class="hidden pointer-events-none absolute bottom-full mb-1 -translate-x-1/2 rounded-lg bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs px-3 py-2 shadow-lg whitespace-nowrap num"></div>
+        </div>
+        <span data-compte="{{ c.fin[i] }}" class="num font-semibold w-24 text-right">{{ eur(c.fin[i]) }}</span>
+      </div>
+    </div>
+    {% endfor %}
+    <details class="mt-2 text-sm">
+      <summary class="cursor-pointer text-blue-700 dark:text-blue-400">Voir en tableau</summary>
+      <table class="w-full mt-2 text-sm num">
+        <tr class="{{ doux }} text-xs"><th class="text-left py-1">Fin de mois</th>{% for nom in COMPTES %}<th class="text-right">{{ nom }}</th>{% endfor %}</tr>
+        {% for f in fins %}<tr class="border-t border-zinc-100 dark:border-zinc-800"><td class="py-1">{{ f.nom }}</td>{% for nom in COMPTES %}<td class="text-right">{{ eur(f.p[3 + loop.index0]) }}</td>{% endfor %}</tr>{% endfor %}
+      </table>
+    </details>
+  </section>
+
+  {# ---------- Rentrées / dépenses ---------- #}
+  <section class="xl:col-span-4 {{ carte }} p-6">
+    <h2 class="font-semibold">Rentrées et dépenses</h2>
+    <div class="flex gap-4 text-xs text-zinc-600 dark:text-zinc-400 mt-1 mb-3">
+      <span class="flex items-center gap-1.5"><i class="inline-block w-2.5 h-2.5 rounded-sm bg-blue-600 dark:bg-blue-500"></i>Rentrées</span>
+      <span class="flex items-center gap-1.5"><i class="inline-block w-2.5 h-2.5 rounded-sm bg-orange-500 dark:bg-orange-600"></i>Dépenses</span>
+      <span class="{{ doux }}">sans l'argent de maman ni les virements</span>
+    </div>
+    <svg viewBox="0 0 {{ g.W }} {{ g.H }}" class="w-full h-auto" role="img" aria-label="Rentrées et dépenses par mois">
+      {% for l in g.lignes %}
+      <line x1="{{ g.G }}" x2="{{ g.W }}" y1="{{ l.y }}" y2="{{ l.y }}" class="stroke-zinc-200 dark:stroke-zinc-800"/>
+      <text x="{{ g.G - 8 }}" y="{{ l.y + 4 }}" text-anchor="end" class="fill-zinc-500 dark:fill-zinc-400 text-[11px]">{{ l.txt }}</text>
+      {% endfor %}
+      {% for b in g.barres %}<path data-barre d="{{ b.d }}" class="{{ b.cls }}"/>{% endfor %}
+      {% for z in g.zones %}
+      <text x="{{ z.cx }}" y="{{ g.H - 6 }}" text-anchor="middle" class="fill-zinc-500 dark:fill-zinc-400 text-[11px]">{{ z.court }}</text>
+      <rect x="{{ z.x }}" y="{{ g.T }}" width="{{ z.w }}" height="{{ g.H - g.T - g.B }}" class="fill-transparent hover:fill-zinc-900/5 dark:hover:fill-white/10"><title>{{ z.nom }} : rentrées {{ eur(z.entree) }}, dépenses {{ eur(z.sortie) }}, différence {{ eur(z.entree - z.sortie) }}</title></rect>
+      {% endfor %}
+    </svg>
+    <details class="mt-3 text-sm">
+      <summary class="cursor-pointer text-blue-700 dark:text-blue-400">Voir en tableau</summary>
+      <table class="w-full mt-2 text-sm num">
+        <tr class="{{ doux }} text-xs"><th class="text-left py-1">Mois</th><th class="text-right">Rentrées</th><th class="text-right">Dépenses</th><th class="text-right">Différence</th></tr>
+        {% for m in r.mois %}<tr class="border-t border-zinc-100 dark:border-zinc-800"><td class="py-1">{{ m.nom }}</td><td class="text-right">{{ eur(m.entree) }}</td><td class="text-right">{{ eur(m.sortie) }}</td><td class="text-right">{{ eur(m.entree - m.sortie) }}</td></tr>{% endfor %}
+      </table>
+    </details>
+  </section>
+
+  {# ---------- Gagné / perdu ---------- #}
+  <section class="xl:col-span-3 {{ carte }} p-6">
+    <h2 class="font-semibold">Gagné ou perdu</h2>
+    <div class="flex gap-4 text-xs text-zinc-600 dark:text-zinc-400 mt-1 mb-3">
+      <span class="flex items-center gap-1.5"><i class="inline-block w-2.5 h-2.5 rounded-sm bg-blue-600 dark:bg-blue-500"></i>Gagné</span>
+      <span class="flex items-center gap-1.5"><i class="inline-block w-2.5 h-2.5 rounded-sm bg-orange-500 dark:bg-orange-600"></i>Perdu</span>
+    </div>
+    <svg viewBox="0 0 {{ v.W }} {{ v.H }}" class="w-full h-auto" role="img" aria-label="Ce que j'ai gagné ou perdu chaque mois">
+      {% for l in v.lignes %}
+      <line x1="{{ v.G }}" x2="{{ v.W }}" y1="{{ l.y }}" y2="{{ l.y }}" class="{{ 'stroke-zinc-400 dark:stroke-zinc-600' if l.y == v.zero else 'stroke-zinc-200 dark:stroke-zinc-800' }}"/>
+      <text x="{{ v.G - 8 }}" y="{{ l.y + 4 }}" text-anchor="end" class="fill-zinc-500 dark:fill-zinc-400 text-[11px]">{{ l.txt }}</text>
+      {% endfor %}
+      {% for b in v.barres %}<path data-barre{{ ' data-neg'|safe if b.neg }} d="{{ b.d }}" class="{{ b.cls }}"/>{% endfor %}
+      {% for z in v.zones %}
+      <text x="{{ z.cx }}" y="{{ v.H - 6 }}" text-anchor="middle" class="fill-zinc-500 dark:fill-zinc-400 text-[11px]">{{ z.court }}</text>
+      {% if z.variation is not none %}<rect x="{{ z.x }}" y="{{ v.T }}" width="{{ z.w }}" height="{{ v.H - v.T - v.B }}" class="fill-transparent hover:fill-zinc-900/5 dark:hover:fill-white/10"><title>{{ z.nom }} : {{ 'gagné' if z.variation >= 0 else 'perdu' }} {{ eur(z.variation|abs) }}</title></rect>{% endif %}
+      {% endfor %}
+    </svg>
+    <p class="text-xs {{ doux }} mt-2">Ce que « À moi » a pris ou perdu chaque mois (détail dans « Voir en tableau » de Mon argent).</p>
+  </section>
+</div>
+
+<div class="grid gap-4 xl:grid-cols-12 mb-4">
+  {# ---------- Catégories ---------- #}
+  <section class="xl:col-span-4 {{ carte }} p-6">
+    <h2 class="font-semibold mb-3">Dépenses par catégorie</h2>
+    {% for nom, v in r.categories %}
+    <div class="grid grid-cols-[minmax(0,42%)_1fr_auto] gap-3 items-center text-sm my-2">
+      <span class="truncate" title="{{ nom }}">{{ nom }}</span>
+      <span class="h-2 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden"><span data-barre-h class="block h-full rounded-full bg-blue-600 dark:bg-blue-500" style="width: {{ (v / max_cat * 100)|round(1) }}%"></span></span>
+      <span class="num text-right min-w-20">{{ eur(v) }}</span>
+    </div>
+    {% else %}<p class="text-sm {{ doux }}">Pas encore de dépense.</p>{% endfor %}
+  </section>
+
+  {# ---------- Dernières opérations ---------- #}
+  <section class="xl:col-span-8 {{ carte }} p-6">
+    <div class="flex justify-between items-center mb-2"><h2 class="font-semibold">Dernières opérations</h2><a href="{{ url_for('operations') }}" class="text-sm text-blue-700 dark:text-blue-400">Tout voir ({{ r.nb_ops }})</a></div>
+    {% include "_tableau.html" %}
+  </section>
+</div>
+
+{% if r.charges or r.rentrees %}
+<div class="grid gap-4 lg:grid-cols-2">
+  {% for titre, items, verbe in [('Charges prévues', r.charges, 'payé'), ('Rentrées prévues', r.rentrees, 'reçu')] %}
+  <section class="{{ carte }} p-6">
+    <h2 class="font-semibold mb-2">{{ titre }}</h2>
+    {% for x in items if x.prevu or x.fait %}
+    <div class="my-3">
+      <div class="flex justify-between gap-3 text-sm"><span>{{ x.nom }}</span><span class="text-zinc-600 dark:text-zinc-400 num">{{ eur(x.fait) }} {{ verbe }} / {{ eur(x.prevu) }}</span></div>
+      <div class="h-2 rounded-full bg-zinc-100 dark:bg-zinc-800 mt-1.5 overflow-hidden" role="progressbar" aria-label="{{ x.nom }}" aria-valuenow="{{ x.fait|round|int }}" aria-valuemax="{{ x.prevu|round|int }}">
+        <div data-barre-h class="h-full rounded-full {{ 'bg-orange-500 dark:bg-orange-600' if x.fait > x.prevu else 'bg-blue-600 dark:bg-blue-500' }}" style="width: {{ [100, (x.fait / x.prevu * 100) if x.prevu else 100]|min|round(1) }}%"></div>
+      </div>
+    </div>
+    {% else %}<p class="text-sm {{ doux }}">Rien de prévu pour l'instant.</p>{% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
+
+<script>
+  // Infobulle qui suit la souris : ligne verticale, point(s) sur la courbe, texte au-dessus.
+  document.querySelectorAll("[data-graphe]").forEach(function (bloc) {
+    var svg = bloc.querySelector("svg"), bulle = bloc.querySelector("[data-bulle]"),
+        croix = svg.querySelector("[data-croix]"), points = svg.querySelectorAll("[data-point]"),
+        largeur = svg.viewBox.baseVal.width;
+    svg.querySelectorAll("rect[data-x]").forEach(function (z) {
+      z.addEventListener("mouseenter", function () {
+        var x = +z.dataset.x, ys = z.dataset.ys.split(","), l = z.dataset.lignes.split("|");
+        if (croix) { croix.setAttribute("x1", x); croix.setAttribute("x2", x); croix.classList.remove("hidden"); }
+        points.forEach(function (p, i) { p.setAttribute("cx", x); p.setAttribute("cy", ys[i]); p.classList.remove("hidden"); });
+        bulle.innerHTML = "";
+        l.forEach(function (t, i) { var d = document.createElement("div"); d.textContent = t; if (i === 0) d.className = "opacity-70"; bulle.appendChild(d); });
+        bulle.style.left = Math.min(Math.max(x / largeur * 100, 12), 88) + "%";
+        if (bulle.classList.contains("hidden") && window.animerBulle) animerBulle(bulle);
+        bulle.classList.remove("hidden");
+      });
+    });
+    svg.addEventListener("mouseleave", function () {
+      bulle.classList.add("hidden");
+      if (croix) croix.classList.add("hidden");
+      points.forEach(function (p) { p.classList.add("hidden"); });
+    });
+  });
+</script>
+{% endblock %}

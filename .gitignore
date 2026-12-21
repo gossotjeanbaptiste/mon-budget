@@ -1,0 +1,7 @@
+# Données personnelles : jamais dans le dépôt
+*.xlsx
+~$*
+sauvegardes/
+config.json
+__pycache__/
+.pytest_cache/

@@ -1,0 +1,204 @@
+"""Tests : python -m pytest  (fichiers d'exemple : variables BUDGET_TEST_2027 et BUDGET_TEST_2026)."""
+import html
+import os
+import shutil
+from datetime import date
+from pathlib import Path
+
+import openpyxl
+import pytest
+
+import app as appli
+from classeur import Classeur, ErreurClasseur, lire_operation
+
+F2027 = Path(os.environ.get("BUDGET_TEST_2027", r"E:\Plan Financier Janvier decembre 2027.xlsx"))
+F2026 = Path(os.environ.get("BUDGET_TEST_2026", r"E:\Plan Financier Janvier decembre 2026.xlsx"))
+
+
+@pytest.fixture
+def f27(tmp_path):
+    return Path(shutil.copy(F2027, tmp_path / "plan2027.xlsx"))
+
+
+@pytest.fixture
+def f26(tmp_path):
+    return Path(shutil.copy(F2026, tmp_path / "plan2026.xlsx"))
+
+
+def op(**k):
+    base = {"date": date(2027, 1, 10), "compte": "Compte courant", "libelle": "McDonald's", "categorie": "Repas, cafés, snacks",
+            "montant": -12.4, "remarque": "", "maman": False}
+    return base | k
+
+
+def test_ajout_modif_suppression_2027(f27, tmp_path):
+    c = Classeur(f27)
+    moi0, n0 = c.resume()["moi"], len(c.operations())
+    c.ajouter(op())
+    c.ajouter(op(libelle="Spotify", montant=-7.07, categorie="Abonnements"))
+    c.ajouter(op(libelle="Lidl", montant=-30.0, maman=True))
+    c.enregistrer(tmp_path / "sauv")
+
+    c = Classeur(f27)
+    r = c.resume()
+    assert len(c.operations()) == n0 + 3
+    assert r["moi"] == round(moi0 - 12.4 - 7.07, 2)
+    assert next(x for x in r["charges"] if x["nom"] == "Spotify")["fait"] == 7.07
+    r0, r1 = c.bornes
+    assert c.table.ref == f"A1:J{r1}" and r1 - r0 == n0 + 3
+    # formules de tableau recopiées, listes déroulantes remises (dont les catégories)
+    assert str(c.ws.cell(r1, 2).value).startswith("=IF(") and str(c.ws.cell(r1, 8).value).startswith("=IF(")
+    assert any("Par catégorie" in (d.formula1 or "") for d in c.ws.data_validations.dataValidation)
+    assert len(list((tmp_path / "sauv").glob("*.xlsx"))) == 1
+
+    ligne = next(o["ligne"] for o in c.operations() if o["libelle"] == "McDonald's")
+    c.modifier(ligne, op(montant=-20.0))
+    c.supprimer(next(o["ligne"] for o in c.operations() if o["libelle"] == "Lidl"))
+    c.enregistrer(tmp_path / "sauv")
+    c = Classeur(f27)
+    assert [o["libelle"] for o in c.operations()][-2:] == ["McDonald's", "Spotify"]
+    assert c.resume()["moi"] == round(moi0 - 20 - 7.07, 2)
+
+
+def test_supprimer_la_derniere_ligne_garde_le_tableau(f27, tmp_path):
+    c = Classeur(f27)
+    for o in list(c.operations()):
+        c.supprimer(o["ligne"])
+    c.ajouter(op())
+    c.enregistrer(tmp_path)
+    c = Classeur(f27)
+    c.supprimer(c.operations()[0]["ligne"])
+    c.enregistrer(tmp_path)
+    c = Classeur(f27)
+    assert c.operations() == [] and c.bornes[1] == c.bornes[0] + 1
+
+
+def test_2026_prevu_manuel(f26, tmp_path):
+    c = Classeur(f26)
+    assert not c.prevu_calcule()
+    moi0 = c.resume()["moi"]
+    assert moi0 == 179.42
+    c.ajouter(op(date=date(2026, 12, 17), prevu_saisi="Oui", montant=-5.0))
+    c.enregistrer(tmp_path)
+    c = Classeur(f26)
+    dern = c.operations()[-1]
+    assert dern["prevu_saisi"] == "Oui" and c.resume()["moi"] == round(moi0 - 5, 2)
+
+
+def test_formulaire():
+    bon = {"date": "2027-03-02", "libelle": " Steam ", "montant": "19,99", "compte": "Compte courant", "sens": "depense"}
+    assert lire_operation(bon, 2027, False)["montant"] == -19.99
+    for mauvais in ({"date": "2026-03-02"}, {"montant": "abc"}, {"montant": "-3"}, {"libelle": ""}, {"compte": "Autre"}):
+        with pytest.raises(ErreurClasseur):
+            lire_operation(bon | mauvais, 2027, False)
+
+
+def test_fichier_ouvert_dans_excel(f27, tmp_path, monkeypatch):
+    c = Classeur(f27)
+    c.ajouter(op())
+
+    def refus(*a):
+        raise PermissionError
+
+    monkeypatch.setattr("classeur.os.replace", refus)
+    with pytest.raises(ErreurClasseur, match="ouvert dans Excel"):
+        c.enregistrer(tmp_path)
+    assert not list(f27.parent.glob("tmp*.xlsx"))  # pas de fichier temporaire oublié
+
+
+def test_pages_web(f27, tmp_path, monkeypatch):
+    monkeypatch.setattr(appli, "CONFIG", tmp_path / "config.json")
+    monkeypatch.setattr(appli, "SAUVEGARDES", tmp_path / "sauv")
+    appli.choisir_fichier(f27)
+    cl = appli.app.test_client()
+    assert cl.get("/").status_code == 200
+    page = cl.get("/operations")
+    assert page.status_code == 200
+    with cl.session_transaction() as s:
+        jeton = s["csrf"]
+    form = {"date": "2027-01-12", "libelle": "Steam", "montant": "19,99", "compte": "Compte courant", "sens": "depense",
+            "categorie": "Jeux et loisirs"}
+    assert cl.post("/operations", data=form).status_code == 400  # sans jeton : refusé
+    rep = cl.post("/operations", data=form | {"csrf": jeton}, follow_redirects=True)
+    assert "Ajouté : Steam" in html.unescape(rep.get_data(as_text=True))
+    ligne = next(o["ligne"] for o in Classeur(f27).operations() if o["libelle"] == "Steam")
+    assert cl.get(f"/operations/{ligne}").status_code == 200
+    rep = cl.post(f"/operations/{ligne}", data={"csrf": jeton, "action": "supprimer", "empreinte": "vieux"}, follow_redirects=True)
+    assert "rien n'a été modifié" in html.unescape(rep.get_data(as_text=True))
+    rep = cl.post(f"/operations/{ligne}", data={"csrf": jeton, "action": "supprimer", "empreinte": "2027-01-12|Steam|-19.99"},
+                  follow_redirects=True)
+    assert "Supprimé : Steam" in html.unescape(rep.get_data(as_text=True))
+    assert cl.get("/fichier").status_code == 200 and cl.get("/fichier/telecharger").status_code == 200
+    # le vrai formulaire de la page contient le jeton, les comptes et les catégories
+    page = html.unescape(cl.get("/operations").get_data(as_text=True))
+    assert f'name="csrf" value="{jeton}"' in page and "<option >Livret A</option>" in page.replace("<option>", "<option >")
+    assert "Mutuelle et santé</option>" in page and 'min="2027-01-01"' in page
+    # rien n'est chargé depuis internet
+    for url in ("/", "/operations", "/fichier", f"/operations/{ligne}"):
+        assert "http" not in cl.get(url).get_data(as_text=True).split("</head>")[0]
+    css = cl.get("/static/app.css")
+    assert css.status_code == 200 and b".bg-blue-700" in css.data
+    # mode sombre : bouton présent et couleurs sombres générées
+    assert "basculerTheme(this)" in cl.get("/").get_data(as_text=True)
+    assert b".dark\\:bg-zinc-900" in css.data and b"color-scheme:dark" in css.data
+    assert "<script>" not in cl.get("/operations?q=<script>").get_data(as_text=True).split("</head>")[1]
+
+
+def test_solde_dans_le_temps(f26, f27):
+    for f in (f26, f27):
+        r = Classeur(f).resume()
+        ev = r["evolution"]
+        # la courbe finit sur les montants des tuiles, et les dates sont dans l'ordre, sans doublon
+        assert ev[-1][1:3] == (r["moi"], r["total"])
+        # les comptes partent de leur solde de départ et suivent les opérations
+        assert len(ev[-1]) == 6 and appli.courbe(ev, r["annee"], cols=(3, 4, 5), W=1000)["traces"][2].startswith("M")
+        assert [p[0] for p in ev] == sorted({p[0] for p in ev})
+        fins = appli.fins_de_mois(ev, r["annee"])
+        # les variations mensuelles s'additionnent jusqu'au dernier solde
+        assert round(ev[0][1] + sum(x["variation"] for x in fins), 2) == fins[-1]["moi"]
+        for periode in appli.PERIODES:
+            s = appli.courbe(ev, r["annee"], periode=periode)
+            debut = s["debut"][0]
+            # la fenêtre part du solde reporté à sa date de début, et la variation = fin − début
+            attendu = [p for p in ev if p[0] <= debut][-1]
+            assert s["debut"][1:] == attendu[1:] and s["fin"] == ev[-1]
+            assert s["variations"] == [round(ev[-1][1] - attendu[1], 2), round(ev[-1][2] - attendu[2], 2)]
+            assert debut >= date(r["annee"], 1, 1) and s["traces"][0].startswith("M")
+        cpt = appli.courbe(ev, r["annee"], cols=(3, 4, 5), axes=False)
+        assert len(cpt["traces"]) == 3 and len(ev[-1]) == 6
+
+
+def test_periode_sans_operation():
+    plat = [(date(2027, 1, 1), 50.0, 80.0, 10.0, 60.0, 10.0)]  # aucune opération : échelle plate
+    s = appli.courbe(plat, 2027, periode="1m")
+    assert s["variations"] == [0, 0] and s["lignes"]
+    assert appli.repartition([-3.0, 90.0, 10.0], ["a", "b", "c"])["parts"][0]["pct"] == 0
+
+
+def test_virement_entre_mes_comptes(f27, tmp_path, monkeypatch):
+    avant = Classeur(f27).resume()
+    monkeypatch.setattr(appli, "CONFIG", tmp_path / "config.json")
+    monkeypatch.setattr(appli, "SAUVEGARDES", tmp_path / "sauv")
+    appli.choisir_fichier(f27)
+    cl = appli.app.test_client()
+    cl.get("/operations")
+    with cl.session_transaction() as s:
+        jeton = s["csrf"]
+    form = {"csrf": jeton, "date": "2027-02-03", "montant": "50", "de": "Livret jeune", "vers": "Compte courant"}
+    assert "doivent être différents" in html.unescape(cl.post("/virements", data=form | {"vers": "Livret jeune"},
+                                                             follow_redirects=True).get_data(as_text=True))
+    assert "Virement ajouté" in html.unescape(cl.post("/virements", data=form, follow_redirects=True).get_data(as_text=True))
+    c = Classeur(f27)
+    r = c.resume()
+    legs = [o for o in c.operations() if o["virement"]]
+    # 2 lignes, ni dépense ni rentrée ni maman ; les totaux ne bougent pas, les comptes si
+    assert sorted(o["montant"] for o in legs) == [-50, 50] and not any(o["maman"] for o in legs)
+    assert (r["moi"], r["total"], r["maman"], r["mois"]) == (avant["moi"], avant["total"], avant["maman"], avant["mois"])
+    assert r["evolution"][-1][3] - avant["evolution"][-1][3] == 50 and r["evolution"][-1][4] - avant["evolution"][-1][4] == -50
+    assert c.ws.cell(legs[0]["ligne"], c.col["À exclure ?"]).value == "Oui"
+    # supprimer une ligne supprime les deux
+    o = legs[0]
+    rep = cl.post(f"/operations/{o['ligne']}", data={"csrf": jeton, "action": "supprimer", "empreinte": appli.empreinte(o)},
+                  follow_redirects=True)
+    assert "l'autre ligne du virement" in html.unescape(rep.get_data(as_text=True))
+    assert not any(o["virement"] for o in Classeur(f27).operations())

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_formulaire.html" import formulaire with context %}
+{% block titre %}Opérations · Mon budget{% endblock %}
+{% block contenu %}
+<h1 class="text-2xl font-semibold tracking-tight mb-5">Opérations {{ annee }}</h1>
+
+<div class="grid gap-4 2xl:grid-cols-3 items-start">
+<div class="2xl:sticky 2xl:top-4">
+<section id="ajouter" class="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5 mb-4">
+  <h2 class="font-semibold mb-4">Ajouter une opération</h2>
+  {{ formulaire(v, url_for('ajouter'), 'Ajouter') }}
+</section>
+
+<section id="virement" class="rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5 mb-4 2xl:mb-0">
+  <h2 class="font-semibold mb-1">Virement entre mes comptes</h2>
+  <p class="text-xs text-zinc-500 dark:text-zinc-400 mb-4">Ajoute 2 lignes (une sortie, une entrée). Ça ne compte ni comme dépense ni comme rentrée : seuls les soldes des comptes bougent.</p>
+  <form method="post" action="{{ url_for('ajouter_virement') }}" class="grid gap-4 sm:grid-cols-6">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label class="text-sm sm:col-span-2">Date
+      <input type="date" name="date" required min="{{ annee }}-01-01" max="{{ annee }}-12-31" value="{{ v.get('date','') }}" class="mt-1 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+    </label>
+    <label class="text-sm sm:col-span-2">Montant (€)
+      <input type="text" inputmode="decimal" name="montant" required placeholder="50,00" class="mt-1 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 num">
+    </label>
+    <div class="hidden sm:block sm:col-span-2"></div>
+    <label class="text-sm sm:col-span-2">De
+      <select name="de" class="mt-1 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">{% for c in comptes %}<option {{ 'selected' if loop.index0 == 1 }}>{{ c }}</option>{% endfor %}</select>
+    </label>
+    <label class="text-sm sm:col-span-2">Vers
+      <select name="vers" class="mt-1 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">{% for c in comptes %}<option {{ 'selected' if loop.first }}>{{ c }}</option>{% endfor %}</select>
+    </label>
+    <label class="text-sm sm:col-span-2">Remarque <span class="text-zinc-500 dark:text-zinc-400">(facultatif)</span>
+      <input type="text" name="remarque" maxlength="200" class="mt-1 w-full rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+    </label>
+    <div class="sm:col-span-6"><button class="rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-5 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900 focus-visible:ring-blue-700">Ajouter le virement</button></div>
+  </form>
+</section>
+
+</div>
+
+<section class="2xl:col-span-2 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5">
+  <form method="get" class="flex flex-wrap gap-3 mb-3">
+    <input type="search" name="q" value="{{ q }}" placeholder="Chercher un libellé, une catégorie, un montant…" aria-label="Chercher" class="flex-1 min-w-48 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+    <select name="qui" aria-label="Pour qui" class="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm">
+      {% for val, lab in [('tout','Toutes'),('moi','Pour moi'),('maman','Pour maman')] %}<option value="{{ val }}" {{ 'selected' if qui == val }}>{{ lab }}</option>{% endfor %}
+    </select>
+    <select name="mois" aria-label="Mois" class="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-sm">
+      <option value="0">Tous les mois</option>
+      {% for m in MOIS %}<option value="{{ loop.index }}" {{ 'selected' if mois_choisi == loop.index }}>{{ m }}</option>{% endfor %}
+    </select>
+    <button class="rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800">Filtrer</button>
+  </form>
+  {% include "_tableau.html" %}
+  <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-3 num">{{ ops|length }} opération{{ 's' if ops|length > 1 }} · total {{ eur(total) }}</p>
+</section>
+</div>
+{% endblock %}

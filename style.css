@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+body { font-family: "Segoe UI", system-ui, sans-serif; }
+.num { font-variant-numeric: tabular-nums; }
+.dark { color-scheme: dark; }
+
+/* Animations (static/anim.js) */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+[data-barre] { transform-box: fill-box; transform-origin: 50% 100%; }
+[data-barre][data-neg] { transform-origin: 50% 0; }
+[data-barre-h] { transform-origin: 0 50%; }
+.respire { animation: respire 2s ease-in-out infinite; }
+@keyframes respire { 0%, 100% { opacity: .1; } 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .respire { animation: none; opacity: .25; } }

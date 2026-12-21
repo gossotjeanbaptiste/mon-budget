@@ -1,0 +1,23 @@
+{% set liste = ops if ops is defined else dernieres %}
+<div class="overflow-x-auto">
+<table class="w-full text-sm">
+  <thead><tr class="text-left text-xs text-zinc-500 dark:text-zinc-400 border-b border-zinc-200 dark:border-zinc-800">
+    <th class="py-2 pr-3 font-semibold">Date</th><th class="pr-3 font-semibold">Libellé</th><th class="pr-3 font-semibold">Catégorie</th><th class="pr-3 font-semibold hidden md:table-cell">Compte</th><th class="text-right font-semibold">Montant</th><th class="w-10"><span class="sr-only">Modifier</span></th>
+  </tr></thead>
+  <tbody>
+  {% for o in liste %}
+  <tr data-ligne class="border-b border-zinc-100 dark:border-zinc-800 {{ 'text-zinc-500 dark:text-zinc-400 italic' if o.maman }}">
+    <td class="py-2 pr-3 whitespace-nowrap num">{{ o.date.strftime('%d/%m/%Y') if o.date else '—' }}</td>
+    <td class="pr-3">{{ o.libelle }}{% if o.maman %} <span class="not-italic text-[11px] border border-zinc-300 dark:border-zinc-700 rounded-full px-2 ml-1">maman</span>{% endif %}{% if o.virement %} <span class="text-[11px] border border-zinc-300 dark:border-zinc-700 rounded-full px-2 ml-1">virement</span>{% endif %}
+      {% if o.remarque %}<div class="text-xs text-zinc-500 dark:text-zinc-400">{{ o.remarque }}</div>{% endif %}</td>
+    <td class="pr-3">{{ o.categorie }}</td>
+    <td class="pr-3 hidden md:table-cell">{{ o.compte }}</td>
+    <td class="text-right num whitespace-nowrap {{ 'text-emerald-700 dark:text-emerald-400' if o.montant > 0 and not o.maman and not o.virement }}">{{ '+' if o.montant > 0 }}{{ eur(o.montant) }}</td>
+    <td class="text-right"><a href="{{ url_for('modifier', ligne=o.ligne) }}" class="text-blue-700 dark:text-blue-400 hover:underline text-xs" aria-label="Modifier {{ o.libelle }}">Modifier</a></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="py-6 text-center text-zinc-500 dark:text-zinc-400">Aucune opération.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

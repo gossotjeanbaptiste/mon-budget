@@ -108,6 +108,9 @@ def appel(methode, chemin, app_id, cle, corps=None, params=None):
         code = str(detail.get("error") or detail.get("code") or "")
         if e.code == 401 or code == "EXPIRED_SESSION":
             raise ErreurBanque("L'accès à la banque a expiré ou a été refusé : relie la banque à nouveau.")
+        if e.code == 403 and "not active" in str(detail.get("message", "")).lower():
+            raise ErreurBanque("L'application Enable Banking n'est pas encore active : sur enablebanking.com, clique sur "
+                               "« Activate by linking accounts » et relie tes comptes, puis réessaie.")
         if e.code == 429 or code == "ASPSP_RATE_LIMIT_EXCEEDED":
             raise ErreurBanque("La banque limite le nombre de synchros par jour : réessaie dans quelques heures.")
         raise ErreurBanque(f"Enable Banking a refusé la demande ({e.code}) : {detail.get('message') or code or 'sans détail'}.")

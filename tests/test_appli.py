@@ -8,8 +8,8 @@ from pathlib import Path
 import openpyxl
 import pytest
 
-import app as appli
-from classeur import Classeur, ErreurClasseur, lire_operation
+import tresora.app as appli
+from tresora.classeur import Classeur, ErreurClasseur, lire_operation
 
 def plan(annee):
     """Le plan de l'année, à côté de l'appli ou dans le dossier parent (sauf variable BUDGET_TEST_AAAA)."""
@@ -126,7 +126,7 @@ def test_fichier_ouvert_dans_excel(f27, tmp_path, monkeypatch):
     def refus(*a):
         raise PermissionError
 
-    monkeypatch.setattr("classeur.os.replace", refus)
+    monkeypatch.setattr("tresora.classeur.os.replace", refus)
     with pytest.raises(ErreurClasseur, match="ouvert dans Excel"):
         c.enregistrer(tmp_path)
     assert not list(f27.parent.glob("tmp*.xlsx"))  # pas de fichier temporaire oublié

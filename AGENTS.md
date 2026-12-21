@@ -12,21 +12,24 @@ l'usage et `PRODUCT.md` pour l'intention produit.
 
 ```powershell
 python -m pip install -r requirements.txt pytest
-python app.py              # lance l'appli (ou double-clic sur « Lancer Trésora.bat »)
+python -m tresora          # lance l'appli (ou double-clic sur « Lancer Trésora.bat »)
 python -m pytest           # toute la suite
 python -m pytest -k appli  # un sous-ensemble
 ```
 
 ## Arborescence
 
-- `app.py` : app Flask, routes et graphiques SVG.
-- `classeur.py` : lecture et écriture du classeur Excel (openpyxl), sauvegardes, validation des saisies.
-- `templates/` : pages Jinja (`base.html` et une page par onglet ; `_formulaire.html`, `_tableau.html` partagés).
-- `static/` : `app.css` (Tailwind déjà généré, versionné), `anim.js` et `logo.png` (logo sans texte, aussi icône d'onglet).
-- `.github/readme/logo.png` : logo avec le nom, pour le README.
+- `tresora/` : le code Python.
+  - `app.py` : app Flask, routes et graphiques SVG.
+  - `classeur.py` : lecture et écriture du classeur Excel (openpyxl), sauvegardes, validation des saisies.
+  - `__main__.py` : point d'entrée (`python -m tresora`), ouvre le navigateur.
+- `web/` : l'interface.
+  - `templates/` : pages Jinja (`base.html` et une page par onglet ; `_formulaire.html`, `_tableau.html` partagés).
+  - `static/` : `app.css` (Tailwind déjà généré, versionné), `anim.js` et `logo.png` (logo sans texte, aussi icône d'onglet).
+  - `tailwind/` : `style.css` et `tailwind.config.js`, sources de `static/app.css`.
+- `tests/` : pytest, sans réseau, sur des copies des plans Excel.
 - `licences/polices/` : police Space Grotesk (OFL) utilisée pour le nom sur le logo.
-- `style.css`, `tailwind.config.js` : sources de `static/app.css`.
-- `test_appli.py` : pytest, sans réseau, sur des copies des plans Excel.
+- `.github/` : `workflows/tests.yml` (tests à chaque envoi) et `readme/logo.png` (logo avec le nom).
 - `Lancer Trésora.bat` : installe les dépendances manquantes puis lance l'appli.
 - Non versionnés : les `.xlsx`, `sauvegardes/`, `fichiers/` (fichiers chargés depuis la page Fichier) et `config.json`.
 
@@ -36,12 +39,12 @@ python -m pytest -k appli  # un sous-ensemble
   travaillent sur des copies.
 - Avant chaque écriture, une sauvegarde va dans `sauvegardes/` (20 dernières gardées). Ne jamais casser ce
   mécanisme ni la protection contre les écritures concurrentes (empreinte vérifiée avant modification).
-- Aucun chemin absolu dans le code : tout part du dossier de l'appli (`Path(__file__).parent`).
-- Tout reste local : aucun appel réseau, aucun CDN. `static/app.css` est déjà généré ; ne le régénérer que si
-  des classes Tailwind sont ajoutées dans `templates/`
-  (`npx tailwindcss@3.4.17 -c tailwind.config.js -i style.css -o static/app.css --minify`).
+- Aucun chemin absolu dans le code : tout part du dossier de l'appli (`ICI` dans `tresora/app.py`).
+- Tout reste local : aucun appel réseau, aucun CDN. `web/static/app.css` est déjà généré ; ne le régénérer que si
+  des classes Tailwind sont ajoutées dans `web/templates/` (depuis la racine du dépôt :
+  `npx tailwindcss@3.4.17 -c web/tailwind/tailwind.config.js -i web/tailwind/style.css -o web/static/app.css --minify`).
 - Textes de l'interface et messages d'erreur en français, sans tiret long (—) ni point médian (·).
-- Toute logique nouvelle et non triviale s'accompagne d'un test dans `test_appli.py`.
+- Toute logique nouvelle et non triviale s'accompagne d'un test dans `tests/`.
 
 ## Flux de travail Git et GitHub
 

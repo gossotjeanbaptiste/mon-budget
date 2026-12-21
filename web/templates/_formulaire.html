@@ -44,7 +44,7 @@
   {% endif %}
   <label class="text-sm sm:col-span-6 flex items-center gap-2">
     <input type="checkbox" name="maman" class="h-4 w-4 rounded border-zinc-400 dark:border-zinc-600" {{ 'checked' if v.get('maman') == 'on' }}>
-    C'est pour maman (pas compté dans mon argent)
+    C'est pour {{ proche }} (pas compté dans mon argent)
   </label>
   <div class="sm:col-span-6 flex flex-wrap gap-3 items-center">
     <button class="rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-5 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900 focus-visible:ring-blue-700">{{ bouton }}</button>

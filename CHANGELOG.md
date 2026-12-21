@@ -5,6 +5,8 @@ Les changements pas encore publiés vont dans « Non publié ».
 
 ## Non publié
 
+## 1.0.0 — 2026-12-21
+
 ### Ajouté
 - Organisation du projet : `AGENTS.md`, `CLAUDE.md`, `PRODUCT.md`, ce journal, licence PolyForm Noncommercial et `README.md` (remplace `LISEZMOI.md`).
 - Tests lancés sur GitHub à chaque envoi (ceux qui ont besoin des vrais plans Excel y sont sautés).

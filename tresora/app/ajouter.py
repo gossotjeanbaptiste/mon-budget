@@ -4,6 +4,7 @@ from flask import request
 from flask import session
 from flask import url_for
 
+from tresora import classeur
 from tresora.classeur import ErreurClasseur
 from tresora.classeur import lire_operation
 import tresora.app as appli
@@ -15,9 +16,9 @@ def ajouter():
     if not c:
         return redirect(url_for("fichier"))
     try:
-        op = lire_operation(request.form, c.annee(), not c.prevu_calcule())
-        c.ajouter(op)
-        c.enregistrer(appli.SAUVEGARDES)
+        op = lire_operation(request.form, classeur.annee(c), not classeur.prevu_calcule(c))
+        classeur.ajouter(c, op)
+        classeur.enregistrer(c, appli.SAUVEGARDES)
         flash(f"Ajouté : {op['libelle']} ({appli.eur(op['montant'])}).", "ok")
     except ErreurClasseur as e:
         flash(str(e), "erreur")

@@ -11,10 +11,9 @@ def lire_csv(contenu, compte):
     lignes = list(csv.reader(io.StringIO(texte), delimiter=sep))
     for i, entete in enumerate(lignes[:30]):  # certaines banques mettent quelques lignes avant les titres
         noms = [banques._normal(c) for c in entete]
-        col = lambda *mots: next((j for j, n in enumerate(noms) for m in mots if n.startswith(m)), None)  # noqa: E731
-        c_date = col("dateoperation", "datedoperation", "date", "dateop")
-        c_lib = col("libelle", "label", "description", "intitule", "detail", "nature", "operation")
-        c_mt, c_deb, c_cre = col("montant", "amount", "valeur"), col("debit"), col("credit")
+        c_date = banques._colonne(noms, "dateoperation", "datedoperation", "date", "dateop")
+        c_lib = banques._colonne(noms, "libelle", "label", "description", "intitule", "detail", "nature", "operation")
+        c_mt, c_deb, c_cre = banques._colonne(noms, "montant", "amount", "valeur"), banques._colonne(noms, "debit"), banques._colonne(noms, "credit")
         if c_date is not None and c_lib is not None and (c_mt is not None or c_deb is not None or c_cre is not None):
             break
     else:

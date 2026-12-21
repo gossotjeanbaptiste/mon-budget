@@ -1,3 +1,5 @@
+from functools import partial
+
 import tresora.app as appli
 
 
@@ -5,7 +7,7 @@ def graphique(mois):
     """Géométrie du graphique en barres (rentrées / dépenses par mois), calculée ici pour un SVG sans JavaScript."""
     W, H, G, B, T = 640, 240, 48, 24, 10
     pas, bas, sommet = appli.echelle(0, max([10.0] + [max(m["entree"], m["sortie"]) for m in mois]))
-    y = lambda v: T + (H - T - B) * (1 - v / sommet)  # noqa: E731
+    y = partial(appli._ordonnee, T=T, H=H, B=B, bas=0, haut=sommet)
     cw = (W - G) / 12
     bw = min(18, cw / 2 - 4)
     barres = []

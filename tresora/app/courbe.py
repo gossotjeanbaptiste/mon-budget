@@ -1,5 +1,6 @@
 from datetime import date
 from datetime import timedelta
+from functools import partial
 
 from tresora.classeur import MOIS
 import tresora.app as appli
@@ -24,14 +25,8 @@ def courbe(evolution, annee, cols=(1, 2), W=640, H=240, periode="an", axes=True)
     bas, haut = min(vals), max(vals)
     marge = max((haut - bas) * 0.08, 5)  # jamais une échelle plate (log10(0))
     pas, bas, haut = appli.echelle(bas - marge, haut + marge)
-    x = lambda d: G + (W - G) * min(max((d - debut).days, 0), nb) / nb  # noqa: E731
-    y = lambda v: T + (H - T - B) * (haut - v) / (haut - bas)  # noqa: E731
-
-    def trace(i):
-        d = f"M{x(pts[0][0]):.1f},{y(pts[0][i]):.1f}"
-        for p in pts[1:]:
-            d += f"H{x(p[0]):.1f}V{y(p[i]):.1f}"
-        return d + f"H{x(fin):.1f}"
+    x = partial(appli._abscisse, debut=debut, nb=nb, G=G, W=W)
+    y = partial(appli._ordonnee, T=T, H=H, B=B, bas=bas, haut=haut)
 
     zones = []
     for k, p in enumerate(pts):
@@ -45,9 +40,9 @@ def courbe(evolution, annee, cols=(1, 2), W=640, H=240, periode="an", axes=True)
         reperes = [{"cx": x(date(annee, i + 1, 15)), "court": appli.court(n)} for i, n in enumerate(MOIS)
                    if debut <= date(annee, i + 1, 15) <= fin_x]
     reperes = [m for m in reperes if G + 16 <= m["cx"] <= W - 16]  # pas d'étiquette coupée au bord
-    t0 = trace(cols[0])
+    t0 = appli._trace(pts, cols[0], fin, x, y)
     return {"W": W, "H": H, "G": G, "B": B, "T": T, "lignes": appli.graduations(pas, bas, haut, y) if axes else [],
-            "zero": y(0), "traces": [trace(i) for i in cols], "aire": f"{t0}V{H - B:.1f}H{x(pts[0][0]):.1f}Z",
+            "zero": y(0), "traces": [appli._trace(pts, i, fin, x, y) for i in cols], "aire": f"{t0}V{H - B:.1f}H{x(pts[0][0]):.1f}Z",
             "zones": zones, "mois": reperes if axes else [], "bouts": [(x(fin), y(pts[-1][i])) for i in cols],
             "debut": pts[0], "fin": pts[-1],
             "variations": [round(pts[-1][i] - pts[0][i], 2) for i in cols]}

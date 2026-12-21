@@ -47,7 +47,9 @@ from ._normal import _normal  # noqa: E402,F401
 from ._date import _date  # noqa: E402,F401
 from ._montant import _montant  # noqa: E402,F401
 from ._texte import _texte  # noqa: E402,F401
+from ._colonne import _colonne  # noqa: E402,F401
 from .lire_csv import lire_csv  # noqa: E402,F401
+from ._champ_ofx import _champ_ofx  # noqa: E402,F401
 from .lire_ofx import lire_ofx  # noqa: E402,F401
 from .lire_releve import lire_releve  # noqa: E402,F401
 from ._mot_cle import _mot_cle  # noqa: E402,F401

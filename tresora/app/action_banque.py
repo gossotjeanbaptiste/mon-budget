@@ -6,10 +6,10 @@ from tresora import banques
 from tresora.classeur import ErreurClasseur
 
 
-def action_banque(fonction):
+def action_banque(fonction, *args):
     """Lance une action sur la page Banques ; une erreur s'affiche sans rien perdre de l'état."""
     try:
-        if message := fonction():
+        if message := fonction(*args):
             flash(message, "ok")
     except (banques.ErreurBanque, ErreurClasseur) as e:
         flash(str(e), "erreur")

@@ -11,6 +11,7 @@ import tresora.app as appli
 from plan_essai import plan_essai
 from tresora import banques
 from tresora.classeur import MOIS, Classeur, ErreurClasseur, _arith, lire_operation, lire_virement, nombre, oui
+from tresora import classeur
 
 
 def texte(rep):
@@ -74,64 +75,64 @@ def test_classeur_refuse_les_mauvais_fichiers(tmp_path):
 
 def test_resume_du_plan_factice(tmp_path):
     c = Classeur(plan_essai(tmp_path / "p.xlsx"))
-    r = c.resume()
-    assert c.annee() == 2026 and not c.prevu_calcule() and c.col_prevu == "Dans le plan ?"
+    r = classeur.resume(c)
+    assert classeur.annee(c) == 2026 and not classeur.prevu_calcule(c) and c.col_prevu == "Dans le plan ?"
     assert (r["total"], r["moi"], r["banque"]) == (1773.51, 1763.51, 650.0)
     assert r["maman"] == round(r["total"] - 30 - r["moi"], 2)
     assert r["mois"][0] == {"nom": "Janvier", "entree": 1200.0, "sortie": 45.5}
     assert r["categories"] == [("Courses", 45.5), ("Abonnements", 10.99)]  # l'argent du proche n'est pas dedans
-    assert c.categories() == ["Courses", "Abonnements", "Salaire", "Jeux et loisirs"]
-    proche = next(o for o in c.operations() if o["libelle"] == "Courses pour un proche")
+    assert classeur.categories(c) == ["Courses", "Abonnements", "Salaire", "Jeux et loisirs"]
+    proche = next(o for o in classeur.operations(c) if o["libelle"] == "Courses pour un proche")
     assert proche["maman"] and not proche["virement"]
 
 
 def test_operations_en_attente_de_debit_comptees(tmp_path):
     c = Classeur(plan_essai(tmp_path / "p.xlsx"))
-    r0 = c.resume()
-    l = c.ajouter({"date": date(2026, 6, 1), "compte": "Compte courant", "libelle": "Hôtel", "categorie": "", "montant": -80.0,
+    r0 = classeur.resume(c)
+    l = classeur.ajouter(c, {"date": date(2026, 6, 1), "compte": "Compte courant", "libelle": "Hôtel", "categorie": "", "montant": -80.0,
                    "remarque": "En attente de débit", "maman": False})
-    c.enregistrer(tmp_path / "s")
-    r = Classeur(c.chemin).resume()
+    classeur.enregistrer(c, tmp_path / "s")
+    r = classeur.resume(Classeur(c.chemin))
     # le solde en banque (Synthèse) ne compte pas encore ce débit : 650 € affichés = 570 € une fois débité
     assert r["banque"] == round(r0["banque"] - 80.0, 2) and r["total"] == round(r0["total"] - 80.0, 2) and l > 0
 
 
 def test_plan_tout_neuf_une_ligne_vide(tmp_path):
     c = Classeur(plan_essai(tmp_path / "p.xlsx", ops=[]))
-    assert c.operations() == []
-    r1 = c.bornes[1]
-    assert c.ajouter({"date": date(2026, 1, 3), "compte": "Livret A", "libelle": "Intérêts", "categorie": "", "montant": 2.0,
+    assert classeur.operations(c) == []
+    r1 = classeur.bornes(c)[1]
+    assert classeur.ajouter(c, {"date": date(2026, 1, 3), "compte": "Livret A", "libelle": "Intérêts", "categorie": "", "montant": 2.0,
                       "remarque": "", "maman": False}) == r1  # la ligne vide est remplie, pas une ligne de plus
-    c.enregistrer(tmp_path / "s")
-    assert [o["libelle"] for o in Classeur(c.chemin).operations()] == ["Intérêts"]
+    classeur.enregistrer(c, tmp_path / "s")
+    assert [o["libelle"] for o in classeur.operations(Classeur(c.chemin))] == ["Intérêts"]
 
 
 def test_sauvegardes_20_dernieres(tmp_path):
     p = plan_essai(tmp_path / "p.xlsx")
     for i in range(23):
         c = Classeur(p)
-        c.ajouter({"date": date(2026, 1, 1), "compte": "Compte courant", "libelle": f"n{i}", "categorie": "", "montant": -1.0,
+        classeur.ajouter(c, {"date": date(2026, 1, 1), "compte": "Compte courant", "libelle": f"n{i}", "categorie": "", "montant": -1.0,
                    "remarque": "", "maman": False})
-        c.enregistrer(tmp_path / "sauv")
+        classeur.enregistrer(c, tmp_path / "sauv")
     assert len(list((tmp_path / "sauv").glob("p *.xlsx"))) == 20
-    assert len(Classeur(p).operations()) == 4 + 23
+    assert len(classeur.operations(Classeur(p))) == 4 + 23
 
 
 def test_ligne_hors_tableau_refusee(tmp_path):
     c = Classeur(plan_essai(tmp_path / "p.xlsx"))
     for r in (1, 999):
         with pytest.raises(ErreurClasseur, match="n'existe plus"):
-            c.supprimer(r)
+            classeur.supprimer(c, r)
         with pytest.raises(ErreurClasseur):
-            c.modifier(r, {})
+            classeur.modifier(c, r, {})
 
 
 def test_partenaire_de_virement(tmp_path):
     c = Classeur(plan_essai(tmp_path / "p.xlsx"))
-    c.ajouter_virement({"date": date(2026, 3, 3), "de": "Compte courant", "vers": "Livret A", "montant": 10.0, "remarque": ""})
-    legs = [o for o in c.operations() if o["virement"]]
-    assert c.partenaire(legs[0]["ligne"]) == legs[1]["ligne"] and c.partenaire(legs[1]["ligne"]) == legs[0]["ligne"]
-    assert c.partenaire(c.operations()[0]["ligne"]) is None
+    classeur.ajouter_virement(c, {"date": date(2026, 3, 3), "de": "Compte courant", "vers": "Livret A", "montant": 10.0, "remarque": ""})
+    legs = [o for o in classeur.operations(c) if o["virement"]]
+    assert classeur.partenaire(c, legs[0]["ligne"]) == legs[1]["ligne"] and classeur.partenaire(c, legs[1]["ligne"]) == legs[0]["ligne"]
+    assert classeur.partenaire(c, classeur.operations(c)[0]["ligne"]) is None
 
 
 # ---------- graphiques ----------
@@ -157,14 +158,14 @@ def test_graduations():
 
 
 def test_graphique_douze_mois(tmp_path):
-    r = Classeur(plan_essai(tmp_path / "p.xlsx")).resume()
+    r = classeur.resume(Classeur(plan_essai(tmp_path / "p.xlsx")))
     g = appli.graphique(r["mois"])
     assert len(g["zones"]) == 12 and len(g["barres"]) == 3  # janvier : entrée et sortie ; février : sortie
     assert appli.graphique([{"nom": m, "entree": 0.0, "sortie": 0.0} for m in MOIS])["barres"] == []
 
 
 def test_fins_de_mois_et_variations(tmp_path):
-    r = Classeur(plan_essai(tmp_path / "p.xlsx")).resume()
+    r = classeur.resume(Classeur(plan_essai(tmp_path / "p.xlsx")))
     fins = appli.fins_de_mois(r["evolution"], 2026)
     assert fins[0]["nom"] == "Janvier" and fins[0]["variation"] == round(1200 - 45.5, 2) and fins[1]["variation"] == -10.99
     v = appli.variations(fins)
@@ -212,22 +213,22 @@ def test_ajout_rate_garde_la_saisie(plan, client):
 
 
 def test_modifier_une_operation(plan, client):
-    o = next(o for o in Classeur(plan).operations() if o["libelle"] == "Lidl")
+    o = next(o for o in classeur.operations(Classeur(plan)) if o["libelle"] == "Lidl")
     assert 'value="Lidl"' in texte(client.get(f"/operations/{o['ligne']}"))
     data = {"csrf": client.jeton, "empreinte": appli.empreinte(o), "date": "2026-01-06", "libelle": "Lidl Metz", "montant": "46",
             "compte": "Compte courant", "sens": "depense", "categorie": "Courses", "prevu": "Oui"}
     assert "Modifié : Lidl Metz" in texte(client.post(f"/operations/{o['ligne']}", data=data, follow_redirects=True))
-    n = next(x for x in Classeur(plan).operations() if x["ligne"] == o["ligne"])
+    n = next(x for x in classeur.operations(Classeur(plan)) if x["ligne"] == o["ligne"])
     assert (n["libelle"], n["montant"], n["prevu_saisi"]) == ("Lidl Metz", -46.0, "Oui")
     # saisie fausse : la page revient avec l'erreur, rien n'est écrit
     rep = client.post(f"/operations/{o['ligne']}", data=data | {"empreinte": appli.empreinte(n), "montant": "x"})
-    assert "pas un nombre" in texte(rep) and Classeur(plan).operations() == Classeur(plan).operations()
+    assert "pas un nombre" in texte(rep) and classeur.operations(Classeur(plan)) == classeur.operations(Classeur(plan))
     assert client.get("/operations/999").status_code == 404
 
 
 def test_un_virement_ne_se_modifie_pas(plan, client):
     client.post("/virements", data={"csrf": client.jeton} | VIR)
-    o = next(o for o in Classeur(plan).operations() if o["virement"])
+    o = next(o for o in classeur.operations(Classeur(plan)) if o["virement"])
     rep = client.post(f"/operations/{o['ligne']}", data={"csrf": client.jeton, "empreinte": appli.empreinte(o), "date": "2026-04-01",
                                                          "libelle": "x", "montant": "1", "compte": "Compte courant"})
     assert "ne se modifie pas" in texte(rep)
@@ -401,11 +402,11 @@ def test_valider_ignorer_et_proche(plan, client):
                                                                                "choix": "i1"}, follow_redirects=True))
     client.post("/banques/valider", data={"csrf": client.jeton, "action": "ajouter", "choix": "k1", "categorie_k1": "Catégorie pirate",
                                           "proche_k1": "on"})
-    o = next(o for o in Classeur(plan).operations() if o["libelle"] == "POUR MAMAN")
+    o = next(o for o in classeur.operations(Classeur(plan)) if o["libelle"] == "POUR MAMAN")
     assert o["maman"] and o["categorie"] == "Sans catégorie"  # une catégorie inconnue n'est pas écrite
     etat = banques.charger(appli.BANQUES)
     assert etat["a_valider"] == [] and {"i1", "k1"} <= set(etat["vus"])
-    assert all(o["libelle"] != "A IGNORER" for o in Classeur(plan).operations())
+    assert all(o["libelle"] != "A IGNORER" for o in classeur.operations(Classeur(plan)))
 
 
 def test_valider_plan_ouvert_dans_excel_rien_perdu(plan, client, monkeypatch):
@@ -660,13 +661,13 @@ def test_valeur_formule_inconnue_lit_le_cache(tmp_path):
     wb["Synthèse"]["E7"] = "=1/0"
     wb.save(p)
     c = Classeur(p)
-    assert c.valeur("Synthèse", "E5") == 0.0  # jamais calculée par Excel : pas de valeur en cache
-    assert c.valeur("Synthèse", "E6") == 100.0 and c.valeur("Synthèse", "E7") == 0.0
+    assert classeur.valeur(c, "Synthèse", "E5") == 0.0  # jamais calculée par Excel : pas de valeur en cache
+    assert classeur.valeur(c, "Synthèse", "E6") == 100.0 and classeur.valeur(c, "Synthèse", "E7") == 0.0
 
 
 def test_vider_la_derniere_ligne_en_2026(tmp_path):
     p = plan_essai(tmp_path / "p.xlsx", ops=[(1, 1, "Livret A", "Seule", "", 1.0, "")])
     c = Classeur(p)
-    r = c.operations()[0]["ligne"]
-    c.supprimer(r)
-    assert c.ws.cell(r, c.col["Dans le plan ?"]).value is None and c.operations() == []
+    r = classeur.operations(c)[0]["ligne"]
+    classeur.supprimer(c, r)
+    assert c.ws.cell(r, c.col["Dans le plan ?"]).value is None and classeur.operations(c) == []

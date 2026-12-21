@@ -1,3 +1,5 @@
+from functools import partial
+
 from tresora.classeur import MOIS
 import tresora.app as appli
 
@@ -7,7 +9,7 @@ def variations(fins):
     W, H, G, B, T = 380, 240, 48, 24, 10
     vals = [f["variation"] for f in fins]
     pas, bas, haut = appli.echelle(min([-10.0] + vals), max([10.0] + vals))
-    y = lambda v: T + (H - T - B) * (haut - v) / (haut - bas)  # noqa: E731
+    y = partial(appli._ordonnee, T=T, H=H, B=B, bas=bas, haut=haut)
     cw = (W - G) / 12
     bw = min(24, cw - 8)
     barres = [{"d": appli.barre(G + cw * i + (cw - bw) / 2, y(0), y(f["variation"]), bw),

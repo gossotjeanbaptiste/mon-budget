@@ -10,6 +10,7 @@ import pytest
 
 import tresora.app as appli
 from tresora.classeur import Classeur, ErreurClasseur, lire_operation
+from tresora import classeur
 
 def plan(annee):
     """Le plan de l'année, à côté de l'appli ou dans le dossier parent (sauf variable BUDGET_TEST_AAAA)."""
@@ -59,55 +60,55 @@ def op(**k):
 
 def test_ajout_modif_suppression_2027(f27, tmp_path):
     c = Classeur(f27)
-    moi0, n0 = c.resume()["moi"], len(c.operations())
-    c.ajouter(op())
-    c.ajouter(op(libelle="Spotify", montant=-7.07, categorie="Abonnements"))
-    c.ajouter(op(libelle="Lidl", montant=-30.0, maman=True))
-    c.enregistrer(tmp_path / "sauv")
+    moi0, n0 = classeur.resume(c)["moi"], len(classeur.operations(c))
+    classeur.ajouter(c, op())
+    classeur.ajouter(c, op(libelle="Spotify", montant=-7.07, categorie="Abonnements"))
+    classeur.ajouter(c, op(libelle="Lidl", montant=-30.0, maman=True))
+    classeur.enregistrer(c, tmp_path / "sauv")
 
     c = Classeur(f27)
-    r = c.resume()
-    assert len(c.operations()) == n0 + 3
+    r = classeur.resume(c)
+    assert len(classeur.operations(c)) == n0 + 3
     assert r["moi"] == round(moi0 - 12.4 - 7.07, 2)
     assert next(x for x in r["charges"] if x["nom"] == "Spotify")["fait"] == 7.07
-    r0, r1 = c.bornes
+    r0, r1 = classeur.bornes(c)
     assert c.table.ref == f"A1:J{r1}" and r1 - r0 == n0 + 3
     # formules de tableau recopiées, listes déroulantes remises (dont les catégories)
     assert str(c.ws.cell(r1, 2).value).startswith("=IF(") and str(c.ws.cell(r1, 8).value).startswith("=IF(")
     assert any("Par catégorie" in (d.formula1 or "") for d in c.ws.data_validations.dataValidation)
     assert len(list((tmp_path / "sauv").glob("*.xlsx"))) == 1
 
-    ligne = next(o["ligne"] for o in c.operations() if o["libelle"] == "McDonald's")
-    c.modifier(ligne, op(montant=-20.0))
-    c.supprimer(next(o["ligne"] for o in c.operations() if o["libelle"] == "Lidl"))
-    c.enregistrer(tmp_path / "sauv")
+    ligne = next(o["ligne"] for o in classeur.operations(c) if o["libelle"] == "McDonald's")
+    classeur.modifier(c, ligne, op(montant=-20.0))
+    classeur.supprimer(c, next(o["ligne"] for o in classeur.operations(c) if o["libelle"] == "Lidl"))
+    classeur.enregistrer(c, tmp_path / "sauv")
     c = Classeur(f27)
-    assert [o["libelle"] for o in c.operations()][-2:] == ["McDonald's", "Spotify"]
-    assert c.resume()["moi"] == round(moi0 - 20 - 7.07, 2)
+    assert [o["libelle"] for o in classeur.operations(c)][-2:] == ["McDonald's", "Spotify"]
+    assert classeur.resume(c)["moi"] == round(moi0 - 20 - 7.07, 2)
 
 
 def test_supprimer_la_derniere_ligne_garde_le_tableau(f27, tmp_path):
     c = Classeur(f27)
-    for o in list(c.operations()):
-        c.supprimer(o["ligne"])
-    c.ajouter(op())
-    c.enregistrer(tmp_path)
+    for o in list(classeur.operations(c)):
+        classeur.supprimer(c, o["ligne"])
+    classeur.ajouter(c, op())
+    classeur.enregistrer(c, tmp_path)
     c = Classeur(f27)
-    c.supprimer(c.operations()[0]["ligne"])
-    c.enregistrer(tmp_path)
+    classeur.supprimer(c, classeur.operations(c)[0]["ligne"])
+    classeur.enregistrer(c, tmp_path)
     c = Classeur(f27)
-    assert c.operations() == [] and c.bornes[1] == c.bornes[0] + 1
+    assert classeur.operations(c) == [] and classeur.bornes(c)[1] == classeur.bornes(c)[0] + 1
 
 
 def test_2026_prevu_manuel(f26, tmp_path):
     c = Classeur(f26)
-    assert not c.prevu_calcule()
-    moi0 = c.resume()["moi"]
-    c.ajouter(op(date=date(2026, 12, 17), prevu_saisi="Oui", montant=-5.0))
-    c.enregistrer(tmp_path)
+    assert not classeur.prevu_calcule(c)
+    moi0 = classeur.resume(c)["moi"]
+    classeur.ajouter(c, op(date=date(2026, 12, 17), prevu_saisi="Oui", montant=-5.0))
+    classeur.enregistrer(c, tmp_path)
     c = Classeur(f26)
-    dern = c.operations()[-1]
-    assert dern["prevu_saisi"] == "Oui" and c.resume()["moi"] == round(moi0 - 5, 2)
+    dern = classeur.operations(c)[-1]
+    assert dern["prevu_saisi"] == "Oui" and classeur.resume(c)["moi"] == round(moi0 - 5, 2)
 
 
 def test_formulaire():
@@ -120,14 +121,14 @@ def test_formulaire():
 
 def test_fichier_ouvert_dans_excel(f27, tmp_path, monkeypatch):
     c = Classeur(f27)
-    c.ajouter(op())
+    classeur.ajouter(c, op())
 
     def refus(*a):
         raise PermissionError
 
     monkeypatch.setattr("os.replace", refus)
     with pytest.raises(ErreurClasseur, match="ouvert dans Excel"):
-        c.enregistrer(tmp_path)
+        classeur.enregistrer(c, tmp_path)
     assert not list(f27.parent.glob("tmp*.xlsx"))  # pas de fichier temporaire oublié
 
 
@@ -146,7 +147,7 @@ def test_pages_web(f27, tmp_path, monkeypatch):
     assert cl.post("/operations", data=form).status_code == 400  # sans jeton : refusé
     rep = cl.post("/operations", data=form | {"csrf": jeton}, follow_redirects=True)
     assert "Ajouté : Steam" in html.unescape(rep.get_data(as_text=True))
-    ligne = next(o["ligne"] for o in Classeur(f27).operations() if o["libelle"] == "Steam")
+    ligne = next(o["ligne"] for o in classeur.operations(Classeur(f27)) if o["libelle"] == "Steam")
     assert cl.get(f"/operations/{ligne}").status_code == 200
     rep = cl.post(f"/operations/{ligne}", data={"csrf": jeton, "action": "supprimer", "empreinte": "vieux"}, follow_redirects=True)
     assert "rien n'a été modifié" in html.unescape(rep.get_data(as_text=True))
@@ -171,7 +172,7 @@ def test_pages_web(f27, tmp_path, monkeypatch):
 
 def test_solde_dans_le_temps(f26, f27):
     for f in (f26, f27):
-        r = Classeur(f).resume()
+        r = classeur.resume(Classeur(f))
         ev = r["evolution"]
         # la courbe finit sur les montants des tuiles, et les dates sont dans l'ordre, sans doublon
         assert ev[-1][1:3] == (r["moi"], r["total"])
@@ -201,7 +202,7 @@ def test_periode_sans_operation():
 
 
 def test_virement_entre_mes_comptes(f27, tmp_path, monkeypatch):
-    avant = Classeur(f27).resume()
+    avant = classeur.resume(Classeur(f27))
     monkeypatch.setattr(appli, "CONFIG", tmp_path / "config.json")
     monkeypatch.setattr(appli, "SAUVEGARDES", tmp_path / "sauv")
     appli.choisir_fichier(f27)
@@ -214,8 +215,8 @@ def test_virement_entre_mes_comptes(f27, tmp_path, monkeypatch):
                                                              follow_redirects=True).get_data(as_text=True))
     assert "Virement ajouté" in html.unescape(cl.post("/virements", data=form, follow_redirects=True).get_data(as_text=True))
     c = Classeur(f27)
-    r = c.resume()
-    legs = [o for o in c.operations() if o["virement"]]
+    r = classeur.resume(c)
+    legs = [o for o in classeur.operations(c) if o["virement"]]
     # 2 lignes, ni dépense ni rentrée ni maman ; les totaux ne bougent pas, les comptes si
     assert sorted(o["montant"] for o in legs) == [-50, 50] and not any(o["maman"] for o in legs)
     assert (r["moi"], r["total"], r["maman"], r["mois"]) == (avant["moi"], avant["total"], avant["maman"], avant["mois"])
@@ -226,7 +227,7 @@ def test_virement_entre_mes_comptes(f27, tmp_path, monkeypatch):
     rep = cl.post(f"/operations/{o['ligne']}", data={"csrf": jeton, "action": "supprimer", "empreinte": appli.empreinte(o)},
                   follow_redirects=True)
     assert "l'autre ligne du virement" in html.unescape(rep.get_data(as_text=True))
-    assert not any(o["virement"] for o in Classeur(f27).operations())
+    assert not any(o["virement"] for o in classeur.operations(Classeur(f27)))
 
 
 def test_banques_valider_virement_livret(f27, tmp_path, monkeypatch):
@@ -235,11 +236,11 @@ def test_banques_valider_virement_livret(f27, tmp_path, monkeypatch):
     monkeypatch.setattr(appli, "SAUVEGARDES", tmp_path / "sauv")
     monkeypatch.setattr(appli, "BANQUES", tmp_path / "banques")
     appli.choisir_fichier(f27)
-    avant = Classeur(f27).resume()
+    avant = classeur.resume(Classeur(f27))
     etat = banques.charger(appli.BANQUES)
     banques.trier([banques._candidat("v1", date(2027, 3, 1), "VIR LIVRET JEUNE", 40.0, "Compte courant", "banque"),
                    banques._candidat("d1", date(2027, 3, 2), "CARTE LIDL", -12.5, "Compte courant", "banque")],
-                  etat, Classeur(f27).operations(), 2027)
+                  etat, classeur.operations(Classeur(f27)), 2027)
     banques.enregistrer(appli.BANQUES, etat)
     cl = appli.app.test_client()
     assert "↔ Virement avec Livret jeune" in cl.get("/banques").get_data(as_text=True)
@@ -249,8 +250,8 @@ def test_banques_valider_virement_livret(f27, tmp_path, monkeypatch):
                                             "categorie_v1": "virement:Livret jeune", "categorie_d1": ""}, follow_redirects=True)
     assert "2 opérations ajoutées" in html.unescape(rep.get_data(as_text=True))
     c = Classeur(f27)
-    r = c.resume()
-    legs = [o for o in c.operations() if o["virement"] and o["date"] == date(2027, 3, 1)]
+    r = classeur.resume(c)
+    legs = [o for o in classeur.operations(c) if o["virement"] and o["date"] == date(2027, 3, 1)]
     assert sorted((o["compte"], o["montant"]) for o in legs) == [("Compte courant", 40.0), ("Livret jeune", -40.0)]
     assert round(r["total"] - avant["total"], 2) == -12.5  # le virement ne change pas le total, la dépense si
     assert banques.charger(appli.BANQUES)["a_valider"] == []
@@ -296,8 +297,8 @@ def test_quitter(monkeypatch):
 
 def test_modifier_efface_vraiment(f27, tmp_path):
     c = Classeur(f27)
-    r = c.ajouter(op(remarque="En attente de débit", categorie="Repas, cafés, snacks"))
-    c.modifier(r, op(remarque="", categorie=""))
-    c.enregistrer(tmp_path)
-    o = next(o for o in Classeur(f27).operations() if o["ligne"] == r)
+    r = classeur.ajouter(c, op(remarque="En attente de débit", categorie="Repas, cafés, snacks"))
+    classeur.modifier(c, r, op(remarque="", categorie=""))
+    classeur.enregistrer(c, tmp_path)
+    o = next(o for o in classeur.operations(Classeur(f27)) if o["ligne"] == r)
     assert o["remarque"] == "" and o["categorie"] == "Sans catégorie"

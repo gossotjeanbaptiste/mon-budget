@@ -1,18 +1,16 @@
 """Appli web locale « Trésora » : lit et modifie ton plan financier Excel."""
 import json
 import math
-import os
 import secrets
-import webbrowser
 from datetime import date, timedelta
 from pathlib import Path
 
 from flask import Flask, abort, flash, redirect, render_template, request, send_file, session, url_for
 from werkzeug.utils import secure_filename
 
-from classeur import COMPTES, MOIS, Classeur, ErreurClasseur, lire_operation, lire_virement
+from .classeur import COMPTES, MOIS, Classeur, ErreurClasseur, lire_operation, lire_virement
 
-ICI = Path(__file__).resolve().parent
+ICI = Path(__file__).resolve().parent.parent  # dossier de l'appli : config, sauvegardes et plans Excel y restent
 CONFIG = ICI / "config.json"
 SAUVEGARDES = ICI / "sauvegardes"
 FICHIERS = ICI / "fichiers"
@@ -24,7 +22,7 @@ def par_defaut():
     nom = f"Plan Financier Janvier decembre {date.today().year}.xlsx"
     return next((d / nom for d in (ICI, ICI.parent) if (d / nom).is_file()), ICI / nom)
 
-app = Flask(__name__)
+app = Flask(__name__, template_folder=ICI / "web" / "templates", static_folder=ICI / "web" / "static")
 app.secret_key = secrets.token_hex(32)  # nouveau à chaque lancement : rien à garder secret sur le disque
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 
@@ -374,9 +372,3 @@ def telecharger():
     if not f.is_file():
         abort(404)
     return send_file(f, as_attachment=True, download_name=f.name)
-
-
-if __name__ == "__main__":
-    if os.environ.get("BUDGET_SANS_NAVIGATEUR") != "1":
-        webbrowser.open(f"http://127.0.0.1:{PORT}")
-    app.run(host="127.0.0.1", port=PORT)  # 127.0.0.1 : visible seulement depuis ton PC

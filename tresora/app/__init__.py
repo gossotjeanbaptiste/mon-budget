@@ -24,6 +24,7 @@ app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
 # Une page web piégée qui fait pointer son nom vers 127.0.0.1 (DNS rebinding) n'est pas servie : seuls ces noms le sont.
 app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost"]
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"  # le cookie de session ne part pas avec un formulaire venu d'un autre site
+INACTIVITE = 15 * 60  # secondes sans activité avant de redemander le mot de passe
 VERROU_CONNEXION = threading.Lock()
 VERROU_ECRITURE = threading.Lock()  # une requête qui modifie à la fois : pas deux écritures Excel ou etat.json mêlées
 
@@ -43,6 +44,8 @@ from .nom_proche import nom_proche  # noqa: E402,F401
 from .ouvrir import ouvrir  # noqa: E402,F401
 from .jeton_csrf import jeton_csrf  # noqa: E402,F401
 from .connecte import connecte  # noqa: E402,F401
+from .maintenant import maintenant  # noqa: E402,F401
+from .verrouiller_inactif import verrouiller_inactif  # noqa: E402,F401
 from .exiger_connexion import exiger_connexion  # noqa: E402,F401
 from .verrouiller_ecriture import verrouiller_ecriture  # noqa: E402,F401
 from .liberer_ecriture import liberer_ecriture  # noqa: E402,F401

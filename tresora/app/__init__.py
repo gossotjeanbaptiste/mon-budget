@@ -2,6 +2,7 @@
 import os
 import secrets
 import sys
+import threading
 from pathlib import Path
 from flask import Flask
 
@@ -20,6 +21,11 @@ PORT = 8765
 app = Flask(__name__, template_folder=ICI / "web" / "templates", static_folder=ICI / "web" / "static")
 app.secret_key = secrets.token_hex(32)  # nouveau à chaque lancement : rien à garder secret sur le disque
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
+# Une page web piégée qui fait pointer son nom vers 127.0.0.1 (DNS rebinding) n'est pas servie : seuls ces noms le sont.
+app.config["TRUSTED_HOSTS"] = ["127.0.0.1", "localhost"]
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"  # le cookie de session ne part pas avec un formulaire venu d'un autre site
+VERROU_CONNEXION = threading.Lock()
+VERROU_ECRITURE = threading.Lock()  # une requête qui modifie à la fois : pas deux écritures Excel ou etat.json mêlées
 
 
 PERIODES = {"1m": ("1 mois", 30), "3m": ("3 mois", 91), "6m": ("6 mois", 182), "an": ("Année", None)}
@@ -38,6 +44,9 @@ from .ouvrir import ouvrir  # noqa: E402,F401
 from .jeton_csrf import jeton_csrf  # noqa: E402,F401
 from .connecte import connecte  # noqa: E402,F401
 from .exiger_connexion import exiger_connexion  # noqa: E402,F401
+from .verrouiller_ecriture import verrouiller_ecriture  # noqa: E402,F401
+from .liberer_ecriture import liberer_ecriture  # noqa: E402,F401
+from .entetes_securite import entetes_securite  # noqa: E402,F401
 from .connexion import connexion  # noqa: E402,F401
 from .quitter import quitter  # noqa: E402,F401
 from .deconnexion import deconnexion  # noqa: E402,F401

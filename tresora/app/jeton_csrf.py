@@ -10,5 +10,5 @@ import tresora.app as appli
 def jeton_csrf():
     # Une autre page web ouverte dans le navigateur ne doit pas pouvoir modifier ton fichier.
     session.setdefault("csrf", secrets.token_hex(16))
-    if request.method == "POST" and request.form.get("csrf") != session["csrf"]:
+    if request.method == "POST" and not secrets.compare_digest(request.form.get("csrf", ""), session["csrf"]):
         abort(400, "Formulaire expiré : recharge la page.")

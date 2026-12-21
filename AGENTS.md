@@ -28,7 +28,7 @@ python -m pytest -k appli  # un sous-ensemble
   - `templates/` : pages Jinja (`base.html` et une page par onglet ; `_formulaire.html`, `_tableau.html` partagés).
   - `static/` : `app.css` (Tailwind déjà généré, versionné), `anim.js` et `logo.png` (logo sans texte, aussi icône d'onglet).
   - `tailwind/` : `style.css` et `tailwind.config.js`, sources de `static/app.css`.
-- `tests/` : pytest, sans réseau, sur des copies des plans Excel.
+- `tests/` : pytest, sans réseau. `plan_essai.py` fabrique un plan factice (tests partout) ; quelques tests utilisent aussi des copies des vrais plans quand ils sont là. Chaque test a ses propres dossiers (`conftest.py`). `test_securite.py` : un test par point de `docs/securite.md`.
 - `licences/polices/` : police Space Grotesk (OFL) utilisée pour le nom sur le logo.
 - `.github/` : `workflows/tests.yml` (tests à chaque envoi) et `readme/logo.png` (logo avec le nom).
 - `Lancer Trésora.bat` : installe les dépendances manquantes puis lance l'appli.

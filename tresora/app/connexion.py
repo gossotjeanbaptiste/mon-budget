@@ -24,9 +24,11 @@ def connexion():
                 erreur = "Les deux mots de passe ne sont pas identiques."
             else:
                 appli.ecrire_config(mot_de_passe=generate_password_hash(mdp))
-        elif not check_password_hash(empreinte_mdp, mdp):
-            time.sleep(1)  # ralentit les essais au hasard
-            erreur = "Mot de passe incorrect."
+        else:
+            with appli.VERROU_CONNEXION:  # un essai à la fois, même en parallèle : au plus un mauvais mot de passe par seconde
+                if not check_password_hash(empreinte_mdp, mdp):
+                    time.sleep(1)  # ralentit les essais au hasard
+                    erreur = "Mot de passe incorrect."
         if not erreur:
             session.clear()  # nouvelle session : un ancien cookie ne sert à rien après la connexion
             session["connecte"] = True

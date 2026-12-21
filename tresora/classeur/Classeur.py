@@ -183,6 +183,8 @@ class Classeur:
         def w(nom, v):
             cellule = self.ws.cell(r, self.col[nom])
             cellule.value = v  # ws.cell(r, c, None) laisserait l'ancienne valeur : une remarque effacée doit l'être vraiment
+            if isinstance(v, str) and v.startswith("="):
+                cellule.data_type = "s"  # un libellé venu de la banque (« =HYPERLINK(...) ») reste du texte, jamais une formule
             return cellule
         w("Date", datetime.combine(op["date"], datetime.min.time())).number_format = "dd/mm/yyyy"
         w("Compte", op["compte"])
@@ -207,7 +209,7 @@ class Classeur:
             for c in range(1, len(self.entetes) + 1):
                 src, dst = self.ws.cell(r1, c), self.ws.cell(r, c)
                 dst._style = copy.copy(src._style)
-                if isinstance(src.value, str) and src.value.startswith("="):
+                if src.data_type == "f":
                     dst.value = src.value  # formules de tableau : pas de numéro de ligne dedans
             self._redimensionner(r)
         self._ecrire(r, op)

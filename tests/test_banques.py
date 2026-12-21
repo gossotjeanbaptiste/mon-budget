@@ -51,7 +51,9 @@ def test_transaction_enable_banking():
          "status": "BOOK", "booking_date": "2027-12-18", "remittance_information": ["CARTE LIDL"]}
     o = banques.depuis_banque(t, "uid1", "Compte courant")
     assert (o["date"], o["montant"], o["libelle"], o["source"]) == ("2027-12-18", -23.4, "CARTE LIDL", "banque")
-    assert banques.depuis_banque(t | {"status": "PDNG"}, "uid1", "Compte courant") is None  # pas encore passée
+    attente = banques.depuis_banque(t | {"status": "PDNG", "transaction_date": "2027-12-16"}, "uid1", "Compte courant")
+    assert attente["attente"] and attente["date"] == "2027-12-16" and attente["cle"] != o["cle"]  # pas encore débitée
+    assert banques.depuis_banque(t | {"status": "RJCT"}, "uid1", "Compte courant") is None  # rejetée
     credit = banques.depuis_banque(t | {"credit_debit_indicator": "CRDT", "remittance_information": [], "debtor": {"name": "CAF"}},
                                    "uid1", "Compte courant")
     assert credit["montant"] == 23.4 and credit["libelle"] == "CAF"
@@ -101,3 +103,25 @@ def test_virement_avec_un_livret():
     etat = banques.charger("/dossier/absent")
     banques.trier([banques._candidat("v", date(2027, 3, 1), "VIR LIVRET JEUNE", 40.0, "Compte courant", "banque")], etat, [], 2027)
     assert etat["a_valider"][0]["categorie"] == "virement:Livret jeune"
+
+
+def test_operations_en_attente():
+    def cand(cle, jour, montant, attente=False):
+        o = banques._candidat(cle, date(2027, 3, jour), "CARTE HOTEL", montant, "Compte courant", "banque")
+        return o | {"attente": True} if attente else o
+    etat = banques.charger("/dossier/absent")
+    # 1re synchro : deux en attente (une caution, un achat), rien d'écrit
+    passees, nouvelles, debitees, disparues = banques.suivre_attente(
+        etat, [cand("p1", 1, -150.0, True), cand("p2", 2, -30.0, True)], {"Compte courant"})
+    assert (passees, nouvelles, debitees, disparues) == ([], 2, 0, 0) and len(etat["attente_debit"]) == 2
+    # 2e synchro : l'achat est débité 2 jours après, la caution n'est plus renvoyée par la banque
+    passees, nouvelles, debitees, disparues = banques.suivre_attente(etat, [cand("b2", 4, -30.0)], {"Compte courant"})
+    assert [b["cle"] for b in passees] == ["b2"] and (nouvelles, debitees, disparues) == (0, 1, 1)
+    assert [(p["cle"], p.get("disparue")) for p in etat["attente_debit"]] == [("p1", True)]
+    # passée en débitée à la main puis ajoutée au plan : sa version débitée n'est pas reproposée
+    etat["attente_validee"].append({"cle": "p3", "date": date.today().isoformat(), "compte": "Compte courant",
+                                    "montant": -9.0, "venait_attente": True})
+    jour = date.today()
+    debit = banques._candidat("b3", jour, "CARTE CAFE", -9.0, "Compte courant", "banque")
+    passees, *_ = banques.suivre_attente(etat, [debit], {"Compte courant"})
+    assert passees == [] and "b3" in etat["vus"]

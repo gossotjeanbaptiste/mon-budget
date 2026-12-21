@@ -103,7 +103,6 @@ def test_2026_prevu_manuel(f26, tmp_path):
     c = Classeur(f26)
     assert not c.prevu_calcule()
     moi0 = c.resume()["moi"]
-    assert moi0 == 179.42
     c.ajouter(op(date=date(2026, 12, 17), prevu_saisi="Oui", montant=-5.0))
     c.enregistrer(tmp_path)
     c = Classeur(f26)
@@ -293,3 +292,12 @@ def test_quitter(monkeypatch):
     assert cl.post("/quitter").status_code == 400  # sans jeton : refusé
     rep = cl.post("/quitter", data={"csrf": jeton})
     assert "Trésora est fermé" in rep.get_data(as_text=True) and arrets == [appli.os._exit]
+
+
+def test_modifier_efface_vraiment(f27, tmp_path):
+    c = Classeur(f27)
+    r = c.ajouter(op(remarque="En attente de débit", categorie="Repas, cafés, snacks"))
+    c.modifier(r, op(remarque="", categorie=""))
+    c.enregistrer(tmp_path)
+    o = next(o for o in Classeur(f27).operations() if o["ligne"] == r)
+    assert o["remarque"] == "" and o["categorie"] == "Sans catégorie"

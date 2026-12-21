@@ -3,6 +3,7 @@ import json
 import math
 import os
 import secrets
+import sys
 import threading
 import time
 import urllib.parse
@@ -17,10 +18,13 @@ from . import banques
 from .classeur import COMPTES, MOIS, Classeur, ErreurClasseur, lire_operation, lire_virement
 
 ICI = Path(__file__).resolve().parent.parent  # dossier de l'appli : config, sauvegardes et plans Excel y restent
-CONFIG = ICI / "config.json"
-SAUVEGARDES = ICI / "sauvegardes"
-FICHIERS = ICI / "fichiers"
-BANQUES = ICI / "banques"  # identifiant Enable Banking, clé privée chiffrée, comptes reliés : jamais dans le dépôt
+# version installée (.msi) : le dossier d'installation est remplacé à chaque mise à jour, les données vont dans %APPDATA%
+DONNEES = Path(os.environ.get("APPDATA", Path.home())) / "Tresora" if getattr(sys, "frozen", False) else ICI
+DONNEES.mkdir(parents=True, exist_ok=True)
+CONFIG = DONNEES / "config.json"
+SAUVEGARDES = DONNEES / "sauvegardes"
+FICHIERS = DONNEES / "fichiers"
+BANQUES = DONNEES / "banques"  # identifiant Enable Banking, clé privée chiffrée, comptes reliés : jamais dans le dépôt
 CLE = {"pem": ""}  # clé Enable Banking déchiffrée : en mémoire seulement, oubliée à l'arrêt de l'appli
 PORT = 8765
 
@@ -28,7 +32,7 @@ PORT = 8765
 def par_defaut():
     """Le plan de l'année en cours, à côté de l'appli puis dans le dossier parent (le premier qui existe)."""
     nom = f"Plan Financier Janvier decembre {date.today().year}.xlsx"
-    return next((d / nom for d in (ICI, ICI.parent) if (d / nom).is_file()), ICI / nom)
+    return next((d / nom for d in (DONNEES, DONNEES.parent) if (d / nom).is_file()), DONNEES / nom)
 
 app = Flask(__name__, template_folder=ICI / "web" / "templates", static_folder=ICI / "web" / "static")
 app.secret_key = secrets.token_hex(32)  # nouveau à chaque lancement : rien à garder secret sur le disque

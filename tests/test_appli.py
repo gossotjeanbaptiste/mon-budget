@@ -16,7 +16,7 @@ def plan(annee):
     nom = f"Plan Financier Janvier decembre {annee}.xlsx"
     if f := os.environ.get(f"BUDGET_TEST_{annee}"):
         return Path(f)
-    return next((d / nom for d in (appli.ICI, appli.ICI.parent) if (d / nom).is_file()), appli.ICI / nom)
+    return next((d / nom for d in (appli.DONNEES, appli.DONNEES.parent) if (d / nom).is_file()), appli.DONNEES / nom)
 
 
 F2027, F2026 = plan(2027), plan(2026)
@@ -41,7 +41,7 @@ def f26(tmp_path):
 def test_fichier_par_defaut(tmp_path, monkeypatch):
     appli_dir = tmp_path / "Appli budget"
     appli_dir.mkdir()
-    monkeypatch.setattr(appli, "ICI", appli_dir)
+    monkeypatch.setattr(appli, "DONNEES", appli_dir)
     monkeypatch.setattr(appli, "CONFIG", appli_dir / "config.json")
     nom = f"Plan Financier Janvier decembre {date.today().year}.xlsx"
     assert appli.fichier_actuel() == appli_dir / nom  # rien trouvé : l'appli démarre quand même

@@ -1,0 +1,81 @@
+# Publication d'une version : pousser un tag vX.Y.Z (ex. git tag v1.0.0 && git push origin v1.0.0)
+# -> tests (tests.yml, l'installeur n'est fabriqué que s'ils passent), compilation de Tresora.exe (PyInstaller),
+#    installeur Tresora-X.Y.Z.msi (WiX), empreinte SHA-256, et ajout à la version GitHub.
+name: Publier une version
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:      # essai manuel : fabrique l'installeur (artefact) sans publier de version
+
+permissions:
+  contents: write
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  installeur:
+    needs: tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Dépendances
+        run: pip install -r requirements.txt pyinstaller
+
+      - name: Numéro de version (depuis le tag)
+        shell: pwsh
+        run: |
+          $v = if ("${{ github.ref_type }}" -eq "tag") { "${{ github.ref_name }}".TrimStart("v") } else { "0.0.0" }
+          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Tag invalide : $v (attendu vX.Y.Z)" }
+          "VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Compilation (PyInstaller)
+        run: python -m PyInstaller installeur/Tresora.spec --noconfirm
+
+      - name: Installeur (WiX)
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add -g WixToolset.UI.wixext/5.0.2
+          $dist = (Resolve-Path dist/Tresora).Path      # chemin ABSOLU (sinon WiX cherche depuis installeur/)
+          wix build installeur/Tresora.wxs -arch x64 -ext WixToolset.UI.wixext -culture fr-FR -d Version=$env:VERSION -d Dist=$dist -o dist/Tresora-$env:VERSION.msi
+
+      - name: Vérification de l'installeur
+        shell: pwsh
+        run: |
+          $msi = Get-Item "dist/Tresora-$env:VERSION.msi"
+          "Installeur : $([math]::Round($msi.Length / 1MB, 1)) Mo"
+          if ($msi.Length -lt 5MB) { throw "Installeur trop petit : les fichiers de l'application n'y sont pas." }
+          if (-not (Test-Path dist/Tresora/_internal/web/static/app.css)) { throw "web/static absent de dist/Tresora." }
+
+      - name: Empreinte SHA-256
+        shell: pwsh
+        run: |
+          $msi = "dist/Tresora-$env:VERSION.msi"
+          $h = (Get-FileHash $msi -Algorithm SHA256).Hash.ToLower()
+          "$h  Tresora-$env:VERSION.msi" | Set-Content "$msi.sha256" -Encoding ascii -NoNewline
+
+      - name: Installeur d'essai (déclenchement manuel)
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v7
+        with:
+          name: installeur-essai
+          path: dist/Tresora-*.msi*
+
+      - name: Version GitHub
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v3
+        with:
+          files: |
+            dist/Tresora-*.msi
+            dist/Tresora-*.msi.sha256

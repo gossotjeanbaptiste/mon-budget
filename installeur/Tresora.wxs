@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Installeur Trésora (WiX Toolset v5), à partir du dossier compilé par PyInstaller :
+      wix build installeur/Tresora.wxs -arch x64 -ext WixToolset.UI.wixext -culture fr-FR -d Version=1.2.3 -d Dist=C:\chemin\absolu\dist\Tresora -o dist/Tresora-1.2.3.msi
+  - installation par utilisateur dans %LOCALAPPDATA%\Programs\Tresora : aucune demande de droits administrateur ;
+  - une nouvelle version remplace l'ancienne (MajorUpgrade, même UpgradeCode pour toujours) ;
+  - les données (config, sauvegardes, banques) sont dans %APPDATA%\Tresora : ni remplacées ni supprimées.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="Trésora" Manufacturer="Trésora" Version="$(var.Version)" Language="1036" Codepage="1252"
+           UpgradeCode="8d2c6a41-7e3b-4f09-a5d8-2b9e1c7f6a30" Scope="perUser" Compressed="yes">
+    <MajorUpgrade DowngradeErrorMessage="Une version plus récente de Trésora est déjà installée." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="icone" SourceFile="$(sys.SOURCEFILEDIR)tresora.ico" />
+    <Property Id="ARPPRODUCTICON" Value="icone" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/gossotjeanbaptiste/tresora" />
+
+    <ui:WixUI Id="WixUI_Minimal" />
+
+    <StandardDirectory Id="LocalAppDataFolder">
+      <Directory Id="DossierPrograms" Name="Programs">
+        <Directory Id="INSTALLFOLDER" Name="Tresora" />
+      </Directory>
+    </StandardDirectory>
+
+    <ComponentGroup Id="Fichiers" Directory="INSTALLFOLDER">
+      <Files Include="$(var.Dist)\**" />
+    </ComponentGroup>
+
+    <Component Id="Dossiers" Directory="INSTALLFOLDER">
+      <RemoveFolder Id="SupprimerInstall" Directory="INSTALLFOLDER" On="uninstall" />
+      <RemoveFolder Id="SupprimerPrograms" Directory="DossierPrograms" On="uninstall" />
+      <RegistryValue Root="HKCU" Key="Software\Tresora" Name="installe" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="RaccourciMenu">
+        <Shortcut Id="MenuTresora" Name="Trésora" Description="Ton budget, sur ton PC"
+                  Target="[INSTALLFOLDER]Tresora.exe" WorkingDirectory="INSTALLFOLDER" Icon="icone" />
+        <RegistryValue Root="HKCU" Key="Software\Tresora" Name="menu" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="RaccourciBureau">
+        <Shortcut Id="BureauTresora" Name="Trésora" Target="[INSTALLFOLDER]Tresora.exe"
+                  WorkingDirectory="INSTALLFOLDER" Icon="icone" />
+        <RegistryValue Root="HKCU" Key="Software\Tresora" Name="bureau" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Principal" Title="Trésora" AllowAbsent="no">
+      <ComponentGroupRef Id="Fichiers" />
+      <ComponentRef Id="Dossiers" />
+      <ComponentRef Id="RaccourciMenu" />
+      <ComponentRef Id="RaccourciBureau" />
+    </Feature>
+  </Package>
+</Wix>

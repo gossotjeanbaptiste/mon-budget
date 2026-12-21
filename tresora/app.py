@@ -607,9 +607,13 @@ def banques_synchroniser():
                 trouvees = banques.transactions(etat["app_id"], cle, uid, debut)
             except banques.PeriodeRefusee:
                 trouvees = banques.transactions(etat["app_id"], cle, uid, max(debut, date.today() - timedelta(days=89)))
+            historique = {h["cle"]: h for h in cpt.get("historique", [])}  # débité, gardé en local pour comparer plan et banque
             for t in trouvees:
                 if o := banques.depuis_banque(t, uid, cpt["plan"]):
                     candidats.append(o)
+                    if not o.get("attente"):
+                        historique[o["cle"]] = {k: o[k] for k in ("cle", "date", "montant", "libelle")}
+            cpt["historique"] = sorted(historique.values(), key=lambda h: h["date"])
             cpt["solde"] = banques.solde(etat["app_id"], cle, uid)
             cpt["depuis"] = (date.today() - timedelta(days=7)).isoformat()  # les opérations passées en retard sont rattrapées
         candidats, attente, debitees, disparues = banques.suivre_attente(etat, candidats, {c["plan"] for c in relies.values()})

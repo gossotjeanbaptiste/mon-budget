@@ -1,4 +1,4 @@
-"""Appli web locale « Mon budget » : lit et modifie ton plan financier Excel."""
+"""Appli web locale « Trésora » : lit et modifie ton plan financier Excel."""
 import json
 import math
 import os

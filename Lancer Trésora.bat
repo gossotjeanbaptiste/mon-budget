@@ -1,5 +1,5 @@
 @echo off
-rem Lance Mon budget sur http://127.0.0.1:8765 (ferme cette fenetre pour arreter)
+rem Lance Tresora sur http://127.0.0.1:8765 (ferme cette fenetre pour arreter)
 cd /d "%~dp0"
 python --version >nul 2>&1
 if errorlevel 1 (

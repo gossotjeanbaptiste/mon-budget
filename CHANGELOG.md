@@ -5,7 +5,21 @@ Les changements pas encore publiés vont dans « Non publié ».
 
 ## Non publié
 
+## 1.1.0 — 2026-12-21
+
+### Ajouté
 - Installeur Windows `Tresora-X.Y.Z.msi` (PyInstaller + WiX), fabriqué et joint à la version GitHub à chaque tag. Version installée : données dans `%APPDATA%\Tresora`.
+- Tests : 167 au lieu de 22, sur un plan factice (`tests/aides/plan_essai.py`), donc aussi sur GitHub, sans les vrais plans. Tout le code est couvert.
+
+### Sécurité
+- Audit complet dans `docs/securite.md`.
+- Un libellé de banque ou de relevé commençant par `=` n'est plus jamais écrit comme formule Excel.
+- Seuls `127.0.0.1` et `localhost` sont servis (protection contre le DNS rebinding).
+- Une seule écriture à la fois ; essais de mot de passe un par un.
+- En-têtes anti-cadre, sans cache et sans referer ; cookie `SameSite=Lax` ; adresse de la banque en https seulement.
+
+### Modifié
+- Code rangé comme Fily : une fonction par fichier, ré-exportée dans le `__init__.py` de chaque paquet, sans fonction imbriquée. Les méthodes de `Classeur` deviennent `classeur.nom(cl, ...)`. Tests : un test par fichier.
 
 ## 1.0.0 — 2026-12-21
 

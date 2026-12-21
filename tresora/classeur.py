@@ -233,7 +233,10 @@ class Classeur:
         return isinstance(v, str) and v.startswith("=")
 
     def _ecrire(self, r, op):
-        w = lambda nom, v: self.ws.cell(r, self.col[nom], v)  # noqa: E731
+        def w(nom, v):
+            cellule = self.ws.cell(r, self.col[nom])
+            cellule.value = v  # ws.cell(r, c, None) laisserait l'ancienne valeur : une remarque effacée doit l'être vraiment
+            return cellule
         w("Date", datetime.combine(op["date"], datetime.min.time())).number_format = "dd/mm/yyyy"
         w("Compte", op["compte"])
         w("Libellé", op["libelle"])

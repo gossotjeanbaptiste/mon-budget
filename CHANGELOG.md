@@ -5,6 +5,8 @@ Les changements pas encore publiés vont dans « Non publié ».
 
 ## Non publié
 
+- Installeur Windows `Tresora-X.Y.Z.msi` (PyInstaller + WiX), fabriqué et joint à la version GitHub à chaque tag. Version installée : données dans `%APPDATA%\Tresora`.
+
 ## 1.0.0 — 2026-12-21
 
 ### Ajouté

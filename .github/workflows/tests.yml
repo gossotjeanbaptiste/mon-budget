@@ -7,6 +7,7 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:          # appelé par publier.yml avant de fabriquer l'installeur
 
 permissions:
   contents: read

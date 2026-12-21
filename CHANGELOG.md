@@ -12,6 +12,7 @@ Les changements pas encore publiés vont dans « Non publié ».
 
 ### Modifié
 - L'appli s'appelle désormais Trésora ; le lanceur devient `Lancer Trésora.bat`.
+- Dépôt rangé : le code dans `tresora/`, l'interface dans `web/`, les tests dans `tests/`. L'appli se lance par `python -m tresora`.
 
 ### Corrigé
 - L'appli se lance sur un autre PC : plus aucun chemin vers `E:\`. Le plan de l'année en cours est cherché à côté de l'appli puis dans le dossier parent ; sinon la page Fichier s'ouvre. Un fichier choisi sur un autre PC et absent ici est ignoré.

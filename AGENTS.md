@@ -24,7 +24,7 @@ python -m pytest -k appli  # un sous-ensemble
 - `templates/` : pages Jinja (`base.html` et une page par onglet ; `_formulaire.html`, `_tableau.html` partagés).
 - `static/` : `app.css` (Tailwind déjà généré, versionné), `anim.js` et `logo.png` (logo sans texte, aussi icône d'onglet).
 - `.github/readme/logo.png` : logo avec le nom, pour le README.
-- `licences/polices/` : police Bitcount Grid Double (OFL) utilisée pour le nom sur le logo.
+- `licences/polices/` : police Space Grotesk (OFL) utilisée pour le nom sur le logo.
 - `style.css`, `tailwind.config.js` : sources de `static/app.css`.
 - `test_appli.py` : pytest, sans réseau, sur des copies des plans Excel.
 - `Lancer Trésora.bat` : installe les dépendances manquantes puis lance l'appli.

@@ -15,6 +15,7 @@ Les tests de sécurité sont dans `tests/test_securite.py`. Chaque point corrig�
 | Moyenne | **Écritures en même temps.** Deux requêtes simultanées (deux onglets, double clic) pouvaient lire le plan ou `etat.json` en même temps, et la dernière écriture effaçait l'autre. | Une seule requête qui modifie à la fois (`VERROU_ECRITURE`), libérée même en cas d'erreur. |
 | Moyenne | **Essais de mot de passe en parallèle.** Le délai d'une seconde après un mauvais mot de passe ne valait que pour une requête : plusieurs requêtes en parallèle contournaient la limite. | Les essais passent un par un (`VERROU_CONNEXION`) : au plus un mauvais mot de passe par seconde. |
 | Moyenne | **Affichage dans le cadre d'un autre site (clickjacking).** | `X-Frame-Options: DENY` et `frame-ancestors 'none'`. |
+| Moyenne | **Session sans fin d'inactivité.** Trésora ouvert dans un onglet montrait tout à qui s'asseyait au PC, avec la clé bancaire déverrouillée. | Après 15 minutes sans activité, Trésora se verrouille : mot de passe redemandé, clé bancaire oubliée, et une écriture envoyée trop tard n'a pas lieu (`verrouiller_inactif`). |
 | Basse | Les pages (soldes, opérations) et le plan téléchargé pouvaient rester dans le cache du navigateur. | `Cache-Control: no-store` sur les pages et les téléchargements. |
 | Basse | L'adresse de retour de la banque (avec son code d'accès) pouvait partir dans l'en-tête `Referer`. | `Referrer-Policy: no-referrer`. |
 | Basse | Le cookie de session n'avait pas d'attribut `SameSite`. | `SameSite=Lax` (en plus du jeton CSRF déjà présent). |
@@ -35,7 +36,6 @@ Les tests de sécurité sont dans `tests/test_securite.py`. Chaque point corrig�
 
 ## Restant, à décider
 
-- **Session sans fin d'inactivité.** Tant que Trésora tourne et que l'onglet est ouvert, quelqu'un qui s'assoit à ton PC voit tout, et la clé bancaire reste déverrouillée. Proposition : verrouillage automatique après 15 ou 30 minutes sans activité.
 - **`banques/etat.json` est en clair sur le disque.** Il contient les comptes reliés, les soldes, l'historique et les opérations à valider. C'est comme ton plan Excel : seul ton compte Windows le protège. Le chiffrer obligerait à taper un mot de passe à chaque lancement.
 - **Dépendances non figées** (`flask>=3`, etc.) et actions GitHub référencées par leur tag (`@v7`), pas par leur empreinte. Une version piégée d'une bibliothèque ou d'une action entrerait dans l'installeur. Proposition : figer les versions (`requirements.txt` avec `==` et des empreintes) et les actions par SHA.
 - **Installeur non signé** : Windows affiche « éditeur inconnu ». Rien ne prouve qu'un .msi vient bien de toi. Le fichier `.sha256` publié avec chaque version permet de vérifier l'installeur téléchargé.

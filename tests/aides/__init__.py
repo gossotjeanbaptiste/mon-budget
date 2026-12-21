@@ -8,6 +8,8 @@ from .texte import texte  # noqa: E402,F401
 from .etat_avec_compte import etat_avec_compte  # noqa: E402,F401
 from .Reponse import Reponse  # noqa: E402,F401
 from .pem_rsa import pem_rsa  # noqa: E402,F401
+from .horloge import horloge  # noqa: E402,F401
+from .connecter import connecter  # noqa: E402,F401
 
 F2027, F2026 = chemin_plan(2027), chemin_plan(2026)
 

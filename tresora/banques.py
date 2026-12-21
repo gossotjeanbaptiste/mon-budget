@@ -30,6 +30,10 @@ class ErreurBanque(Exception):
     """Message lisible à afficher tel quel à l'utilisateur."""
 
 
+class PeriodeRefusee(ErreurBanque):
+    """La banque refuse de remonter aussi loin dans le passé."""
+
+
 # ---------- état local ----------
 def charger(dossier):
     f = Path(dossier) / "etat.json"
@@ -111,6 +115,8 @@ def appel(methode, chemin, app_id, cle, corps=None, params=None):
         if e.code == 403 and "not active" in str(detail.get("message", "")).lower():
             raise ErreurBanque("L'application Enable Banking n'est pas encore active : sur enablebanking.com, clique sur "
                                "« Activate by linking accounts » et relie tes comptes, puis réessaie.")
+        if code == "WRONG_TRANSACTIONS_PERIOD":
+            raise PeriodeRefusee("La banque refuse de remonter aussi loin dans le passé.")
         if e.code == 429 or code == "ASPSP_RATE_LIMIT_EXCEEDED":
             raise ErreurBanque("La banque limite le nombre de synchros par jour : réessaie dans quelques heures.")
         raise ErreurBanque(f"Enable Banking a refusé la demande ({e.code}) : {detail.get('message') or code or 'sans détail'}.")

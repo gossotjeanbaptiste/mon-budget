@@ -546,11 +546,13 @@ def banques_synchroniser():
             raise banques.ErreurBanque("Choisis d'abord, pour chaque compte relié, son compte dans le plan.")
         candidats = []
         for uid, cpt in relies.items():
-            # shortcut: au plus 89 jours en arrière, la limite que beaucoup de banques imposent sans nouvelle validation
-            debut = max(date(an, 1, 1), date.today() - timedelta(days=89))
-            if cpt["depuis"]:
-                debut = max(debut, date.fromisoformat(cpt["depuis"]))
-            for t in banques.transactions(etat["app_id"], cle, uid, debut):
+            # 1re synchro : toute l'année ; si la banque refuse, 89 jours (limite fréquente sans nouvelle validation)
+            debut = max(date(an, 1, 1), date.fromisoformat(cpt["depuis"])) if cpt["depuis"] else date(an, 1, 1)
+            try:
+                trouvees = banques.transactions(etat["app_id"], cle, uid, debut)
+            except banques.PeriodeRefusee:
+                trouvees = banques.transactions(etat["app_id"], cle, uid, max(debut, date.today() - timedelta(days=89)))
+            for t in trouvees:
                 if o := banques.depuis_banque(t, uid, cpt["plan"]):
                     candidats.append(o)
             cpt["solde"] = banques.solde(etat["app_id"], cle, uid)

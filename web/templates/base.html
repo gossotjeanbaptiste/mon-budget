@@ -41,6 +41,10 @@
     <a href="{{ url_for('operations') }}#ajouter" data-aimant class="lg:mt-6 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-3 py-2 text-center">+ Ajouter une opération</a>
     <div class="ml-auto lg:ml-0 lg:mt-auto flex lg:flex-col items-center lg:items-stretch gap-3">
       <span class="text-xs text-zinc-500 dark:text-zinc-400 truncate max-w-xs lg:px-3" title="{{ nom_fichier }}">{{ nom_fichier }}</span>
+      <form method="post" action="{{ url_for('deconnexion') }}" style="display:contents"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="rounded-lg border border-zinc-300 dark:border-zinc-700 px-3 py-1.5 text-sm text-left hover:bg-zinc-100 dark:hover:bg-zinc-800" title="Retour à la page de connexion">🔒 Verrouiller</button></form>
+      <form method="post" action="{{ url_for('quitter') }}" style="display:contents"><input type="hidden" name="csrf" value="{{ csrf }}">
+        <button class="rounded-lg border border-zinc-300 dark:border-zinc-700 px-3 py-1.5 text-sm text-left hover:bg-zinc-100 dark:hover:bg-zinc-800" title="Arrête Trésora et ferme sa fenêtre">⏻ Quitter Trésora</button></form>
       <button type="button" onclick="basculerTheme(this)" class="rounded-lg border border-zinc-300 dark:border-zinc-700 px-3 py-1.5 text-sm text-left hover:bg-zinc-100 dark:hover:bg-zinc-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600" aria-label="Basculer entre le mode clair et le mode sombre" title="Mode clair / sombre">
         <span data-pop class="inline-block dark:hidden" aria-hidden="true">☾ Mode sombre</span><span data-pop class="hidden dark:inline-block" aria-hidden="true">☀ Mode clair</span>
       </button>

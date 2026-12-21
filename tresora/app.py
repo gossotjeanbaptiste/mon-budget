@@ -1,12 +1,16 @@
 """Appli web locale « Trésora » : lit et modifie ton plan financier Excel."""
 import json
 import math
+import os
 import secrets
+import threading
+import time
 import urllib.parse
 from datetime import date, timedelta
 from pathlib import Path
 
 from flask import Flask, abort, flash, redirect, render_template, request, send_file, session, url_for
+from werkzeug.security import check_password_hash, generate_password_hash
 from werkzeug.utils import secure_filename
 
 from . import banques
@@ -73,6 +77,57 @@ def jeton_csrf():
     session.setdefault("csrf", secrets.token_hex(16))
     if request.method == "POST" and request.form.get("csrf") != session["csrf"]:
         abort(400, "Formulaire expiré : recharge la page.")
+
+
+def connecte():
+    return session.get("connecte") is True
+
+
+@app.before_request
+def exiger_connexion():
+    # Après le jeton CSRF : toute page demande le mot de passe, une fois par lancement (la clé de session change à chaque fois).
+    if not connecte() and request.endpoint not in ("connexion", "static"):
+        return redirect(url_for("connexion"))
+
+
+@app.route("/connexion", methods=["GET", "POST"])
+def connexion():
+    empreinte_mdp = lire_config().get("mot_de_passe")
+    erreur = ""
+    if request.method == "POST":
+        mdp = request.form.get("mot_de_passe", "")
+        if not empreinte_mdp:  # premier lancement : on choisit le mot de passe
+            if len(mdp) < 8:
+                erreur = "Choisis un mot de passe d'au moins 8 caractères."
+            elif mdp != request.form.get("confirmation", ""):
+                erreur = "Les deux mots de passe ne sont pas identiques."
+            else:
+                ecrire_config(mot_de_passe=generate_password_hash(mdp))
+        elif not check_password_hash(empreinte_mdp, mdp):
+            time.sleep(1)  # ralentit les essais au hasard
+            erreur = "Mot de passe incorrect."
+        if not erreur:
+            session.clear()  # nouvelle session : un ancien cookie ne sert à rien après la connexion
+            session["connecte"] = True
+            return redirect(url_for("accueil"))
+    return render_template("connexion.html", premier=not empreinte_mdp, erreur=erreur,
+                           csrf=session.setdefault("csrf", secrets.token_hex(16)))
+
+
+@app.post("/quitter")
+def quitter():
+    session.clear()
+    # Arrête l'appli juste après avoir envoyé la page (la fenêtre du lanceur se ferme seule)  :
+    # chaque écriture Excel est terminée avant la réponse de sa requête, rien n'est perdu.
+    threading.Timer(0.5, os._exit, (0,)).start()
+    return render_template("connexion.html", ferme=True)
+
+
+@app.post("/deconnexion")
+def deconnexion():
+    session.clear()
+    CLE["pem"] = ""  # verrouiller Trésora verrouille aussi la clé bancaire
+    return redirect(url_for("connexion"))
 
 
 @app.context_processor

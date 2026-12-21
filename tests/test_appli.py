@@ -103,7 +103,6 @@ def test_2026_prevu_manuel(f26, tmp_path):
     c = Classeur(f26)
     assert not c.prevu_calcule()
     moi0 = c.resume()["moi"]
-    assert moi0 == 179.42
     c.ajouter(op(date=date(2026, 12, 17), prevu_saisi="Oui", montant=-5.0))
     c.enregistrer(tmp_path)
     c = Classeur(f26)

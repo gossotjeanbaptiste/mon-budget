@@ -41,7 +41,7 @@ def charger(dossier):
         etat = json.loads(f.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         etat = {}
-    for k, v in (("app_id", ""), ("liste", {}), ("en_attente", {}), ("comptes", {}), ("a_valider", []), ("vus", [])):
+    for k, v in (("app_id", ""), ("liste", {}), ("en_attente", {}), ("comptes", {}), ("a_valider", []), ("vus", []), ("attente_debit", []), ("attente_validee", [])):
         etat.setdefault(k, v)
     return etat
 
@@ -183,10 +183,13 @@ def _candidat(cle, d, libelle, montant, compte, source):
 
 
 def depuis_banque(t, uid, compte):
-    """Une transaction Enable Banking devient une opération candidate (None si elle n'est pas encore passée)."""
-    if t.get("status", "BOOK") != "BOOK":
-        return None
-    d = t.get("booking_date") or t.get("value_date") or t.get("transaction_date")
+    """Une transaction Enable Banking devient une opération candidate ; « attente » si la banque ne l'a pas encore débitée."""
+    statut = t.get("status", "BOOK")
+    if statut not in ("BOOK", "PDNG", "HOLD"):
+        return None  # annulée, rejetée…
+    attente = statut != "BOOK"
+    d = (t.get("transaction_date") or t.get("value_date") or t.get("booking_date")) if attente else \
+        (t.get("booking_date") or t.get("value_date") or t.get("transaction_date"))
     if not d:
         return None
     montant = abs(float(t["transaction_amount"]["amount"]))
@@ -195,7 +198,52 @@ def depuis_banque(t, uid, compte):
     tiers = (t.get("creditor") if montant < 0 else t.get("debtor")) or {}
     libelle = " ".join(t.get("remittance_information") or []) or tiers.get("name") or ""
     ref = t.get("entry_reference") or _cle(d, montant, libelle)
-    return _candidat(_cle("banque", uid, ref), date.fromisoformat(d[:10]), libelle, montant, compte, "banque")
+    o = _candidat(_cle("attente" if attente else "banque", uid, ref), date.fromisoformat(d[:10]), libelle, montant, compte, "banque")
+    return o | {"attente": True} if attente else o
+
+
+def _debite(p, b):
+    """La version débitée b correspond à l'opération en attente p : même compte, même montant, 0 à 10 jours plus tard."""
+    return b["compte"] == p["compte"] and b["montant"] == p["montant"] and 0 <= (date.fromisoformat(b["date"]) - date.fromisoformat(p["date"])).days <= 10
+
+
+def suivre_attente(etat, candidats, comptes):
+    """Range les opérations en attente à part, hors Excel, et fait le tri à chaque synchro des comptes du plan « comptes ».
+
+    Renvoie (candidats débités à trier, nouvelles en attente, débitées depuis, disparues)."""
+    vues_en_attente = {c["cle"] for c in candidats if c.get("attente")}
+    passees = [c for c in candidats if not c.get("attente")]
+    utilisees, deja_valide, debitees, disparues = set(), set(), 0, 0
+    garder = []
+    for p in etat["attente_debit"]:
+        if p["compte"] not in comptes:
+            garder.append(p)
+            continue
+        b = next((b for b in passees if b["cle"] not in utilisees and _debite(p, b)), None)
+        if b:  # la banque l'a débitée : la version débitée suit le circuit normal (« à valider »)
+            utilisees.add(b["cle"])
+            debitees += 1
+            continue
+        if p["cle"] not in vues_en_attente and not p.get("disparue"):
+            p["disparue"] = True  # paiement temporaire levé (caution, pré-autorisation) : proposé à la suppression
+            disparues += 1
+        garder.append(p)
+    # passée en « débitée » à la main (encore à valider, ou déjà dans le plan) : quand la banque la débite vraiment,
+    # on ne la propose pas une 2e fois ; oubliée au bout de 15 jours sans débit
+    limite = (date.today() - timedelta(days=15)).isoformat()
+    etat["attente_validee"] = [a for a in etat["attente_validee"] if a["date"] >= limite]
+    for a in etat["a_valider"] + etat["attente_validee"]:
+        if a.get("venait_attente"):
+            b = next((b for b in passees if b["cle"] not in utilisees and _debite(a, b)), None)
+            if b:
+                utilisees.add(b["cle"])
+                deja_valide.add(b["cle"])
+                etat["vus"].append(b["cle"])
+                a.pop("venait_attente")
+    connues = {p["cle"] for p in garder} | set(etat["vus"])
+    nouvelles = [c for c in candidats if c.get("attente") and c["cle"] not in connues]
+    etat["attente_debit"] = garder + nouvelles
+    return [b for b in passees if b["cle"] not in deja_valide], len(nouvelles), debitees, disparues
 
 
 def _normal(s):

@@ -612,9 +612,40 @@ def banques_synchroniser():
                     candidats.append(o)
             cpt["solde"] = banques.solde(etat["app_id"], cle, uid)
             cpt["depuis"] = (date.today() - timedelta(days=7)).isoformat()  # les opérations passées en retard sont rattrapées
+        candidats, attente, debitees, disparues = banques.suivre_attente(etat, candidats, {c["plan"] for c in relies.values()})
         ajoutes, deja, hors = banques.trier(candidats, etat, c.operations(), an)
         banques.enregistrer(BANQUES, etat)
-        return f"Synchro faite : {ajoutes} nouvelle{'s' if ajoutes > 1 else ''} à valider, {deja} déjà dans le plan."
+        s = lambda n: "s" if n > 1 else ""  # noqa: E731
+        return (f"Synchro faite : {ajoutes} nouvelle{s(ajoutes)} à valider, {deja} déjà dans le plan"
+                + (f", {attente} en attente de débit" if attente else "")
+                + (f", {debitees} débitée{s(debitees)} depuis" if debitees else "")
+                + (f", {disparues} paiement{s(disparues)} temporaire{s(disparues)} levé{s(disparues)}" if disparues else "") + ".")
+    return action_banque(faire)
+
+
+@app.post("/banques/attente")
+def banques_attente():
+    """Opérations en attente : « débitée » les passe à valider, « supprimer » les oublie (paiement temporaire)."""
+    def faire():
+        etat = banques.charger(BANQUES)
+        choisies = set(request.form.getlist("attente"))
+        lot = [p for p in etat["attente_debit"] if p["cle"] in choisies]
+        if not lot:
+            raise banques.ErreurBanque("Coche au moins une opération en attente.")
+        etat["attente_debit"] = [p for p in etat["attente_debit"] if p["cle"] not in choisies]
+        n, s = len(lot), "s" if len(lot) > 1 else ""
+        if request.form.get("action") == "debitee":
+            ops = c.operations() if (c := ouvrir()) else []
+            for p in lot:
+                propre = {k: v for k, v in p.items() if k not in ("attente", "disparue")}
+                etat["a_valider"].append(propre | {"venait_attente": True, "categorie": banques.deviner_livret(p["libelle"], p["compte"])
+                                                   or banques.deviner_categorie(p["libelle"], ops)})
+            message = f"{n} opération{s} passée{s} en débitée{s} : à valider ci-dessous."
+        else:
+            message = f"{n} opération{s} en attente supprimée{s}."
+        etat["vus"] += [p["cle"] for p in lot]
+        banques.enregistrer(BANQUES, etat)
+        return message
     return action_banque(faire)
 
 
@@ -665,6 +696,7 @@ def banques_valider():
             message = f"{len(lot)} opération{'s' if len(lot) > 1 else ''} ignorée{'s' if len(lot) > 1 else ''}."
         etat["a_valider"] = [a for a in etat["a_valider"] if a["cle"] not in choisies]
         etat["vus"] += [a["cle"] for a in lot]
+        etat["attente_validee"] += [a for a in lot if a.get("venait_attente")]  # sa version débitée sera reconnue
         banques.enregistrer(BANQUES, etat)
         return message
     return action_banque(faire)

@@ -104,7 +104,39 @@
 </details>
 </div>
 
-<section class="2xl:col-span-2 {{ carte }}">
+<div class="2xl:col-span-2 grid gap-4">
+{% if etat.attente_debit %}
+<section class="{{ carte }}">
+  <h2 class="font-semibold mb-1">En attente de débit · {{ etat.attente_debit|length }}</h2>
+  <p class="text-xs {{ doux }} mb-3">Pas encore débitées par la banque, et pas écrites dans ton plan. Quand la banque les débite, elles passent seules dans « À valider ».</p>
+  <form method="post" action="{{ url_for('banques_attente') }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="overflow-x-auto">
+  <table class="w-full text-sm">
+    <thead><tr class="text-xs {{ doux }} text-left">
+      <th class="py-1 pr-3"><input type="checkbox" aria-label="Tout cocher" onclick="for (const c of this.form.querySelectorAll('[name=attente]')) c.checked = this.checked" class="h-4 w-4"></th>
+      <th class="font-medium py-1 pr-3">Date</th><th class="font-medium py-1 pr-3">Libellé</th><th class="font-medium py-1 pr-3">Compte</th><th class="font-medium py-1 text-right">Montant</th>
+    </tr></thead>
+    <tbody>
+    {% for p in etat.attente_debit %}
+    <tr class="border-t border-zinc-100 dark:border-zinc-800">
+      <td class="py-2 pr-3"><input type="checkbox" name="attente" value="{{ p.cle }}" {{ 'checked' if p.disparue }} aria-label="Choisir {{ p.libelle }}" class="h-4 w-4"></td>
+      <td class="py-2 pr-3 num whitespace-nowrap">{{ p.date[8:10] }}/{{ p.date[5:7] }}</td>
+      <td class="py-2 pr-3">{{ p.libelle }}{% if p.disparue %} <span class="text-[11px] border border-zinc-300 dark:border-zinc-700 rounded-full px-2 ml-1 text-amber-800 dark:text-amber-300">n'apparaît plus à la banque</span>{% endif %}</td>
+      <td class="py-2 pr-3 whitespace-nowrap">{{ p.compte }}</td>
+      <td class="py-2 text-right num whitespace-nowrap {{ 'text-emerald-700 dark:text-emerald-400' if p.montant > 0 }}">{{ '+' if p.montant > 0 }}{{ eur(p.montant) }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <div class="flex flex-wrap gap-3 mt-3">
+    <button name="action" value="debitee" class="{{ bouton2 }}">Passer en débitée</button>
+    <button name="action" value="supprimer" class="{{ bouton2 }}">Supprimer (paiement temporaire)</button>
+  </div>
+  </form>
+</section>
+{% endif %}
+<section class="{{ carte }}">
   <div class="flex flex-wrap gap-3 mb-1">
     <h2 class="font-semibold">À valider · {{ etat.a_valider|length }} opération{{ 's' if etat.a_valider|length > 1 }}</h2>
   </div>
@@ -145,5 +177,6 @@
   <p class="text-sm {{ doux }}">Rien à valider. Synchronise tes comptes ou importe un relevé.</p>
   {% endif %}
 </section>
+</div>
 </div>
 {% endblock %}

@@ -507,13 +507,18 @@ def finir_liaison(args):
     return action_banque(faire)
 
 
+def lire_correspondance(etat):
+    for uid, cpt in etat["comptes"].items():
+        if f"plan_{uid}" in request.form:
+            choix = request.form[f"plan_{uid}"]
+            cpt["plan"] = choix if choix in COMPTES else ""
+
+
 @app.post("/banques/comptes")
 def banques_comptes():
     def faire():
         etat = banques.charger(BANQUES)
-        for uid, cpt in etat["comptes"].items():
-            choix = request.form.get(f"plan_{uid}", "")
-            cpt["plan"] = choix if choix in COMPTES else ""
+        lire_correspondance(etat)
         banques.enregistrer(BANQUES, etat)
         return "Correspondance des comptes enregistrée."
     return action_banque(faire)
@@ -534,6 +539,8 @@ def banques_synchroniser():
     def faire():
         c = Classeur(fichier_actuel())
         an, etat, cle = c.annee(), banques.charger(BANQUES), CLE["pem"]
+        lire_correspondance(etat)  # le choix fait dans la liste compte, même sans « Enregistrer la correspondance »
+        banques.enregistrer(BANQUES, etat)
         relies = {uid: cpt for uid, cpt in etat["comptes"].items() if cpt["plan"]}
         if not relies:
             raise banques.ErreurBanque("Choisis d'abord, pour chaque compte relié, son compte dans le plan.")

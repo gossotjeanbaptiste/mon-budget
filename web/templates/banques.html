@@ -14,8 +14,7 @@
   <div class="flex flex-wrap items-center gap-3 mb-1">
     <h2 class="font-semibold">Comptes bancaires</h2>
     {% if etat.comptes %}
-    <form method="post" action="{{ url_for('banques_synchroniser') }}" class="ml-auto"><input type="hidden" name="csrf" value="{{ csrf }}">
-      <button class="{{ bouton }}">Synchroniser</button></form>
+    <button form="correspondance" formaction="{{ url_for('banques_synchroniser') }}" class="{{ bouton }} ml-auto">Synchroniser</button>
     {% endif %}
   </div>
   <p class="text-xs {{ doux }} mb-3">Via Enable Banking. C'est la seule fois où Trésora va sur internet, et seulement quand tu cliques.</p>

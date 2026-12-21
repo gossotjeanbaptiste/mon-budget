@@ -2,6 +2,7 @@
 import json
 import math
 import secrets
+import urllib.parse
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -399,7 +400,8 @@ def regler_proche():
 
 # ---------- Banques : Enable Banking et relevés ----------
 def retour_banque():
-    return f"http://127.0.0.1:{PORT}{url_for('banques_retour')}"
+    # Enable Banking n'accepte que https : la banque renvoie vers une page qui ne s'ouvre pas, dont on colle l'adresse ici.
+    return f"https://127.0.0.1:{PORT}/banques/retour"
 
 
 @app.get("/banques")
@@ -476,14 +478,25 @@ def banques_relier():
 
 @app.get("/banques/retour")
 def banques_retour():
+    return finir_liaison(request.args)
+
+
+@app.post("/banques/coller")
+def banques_coller():
+    adresse = (request.form.get("adresse") or "").strip()
+    return finir_liaison(dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(adresse).query)))
+
+
+def finir_liaison(args):
     def faire():
-        if request.args.get("error"):
-            raise banques.ErreurBanque(f"La banque n'a pas donné l'accès : {request.args.get('error_description') or request.args['error']}.")
-        attendu = session.pop("banque_etat", None)
-        if not attendu or request.args.get("state") != attendu or not request.args.get("code"):
-            raise banques.ErreurBanque("Retour de la banque inattendu : relance « Relier » depuis cette page.")
+        if args.get("error"):
+            raise banques.ErreurBanque(f"La banque n'a pas donné l'accès : {args.get('error_description') or args['error']}.")
+        attendu = session.get("banque_etat")
+        if not attendu or args.get("state") != attendu or not args.get("code"):
+            raise banques.ErreurBanque("Adresse de retour inattendue : colle l'adresse complète, ou relance « Relier ».")
+        session.pop("banque_etat")
         etat = banques.charger(BANQUES)
-        nouveaux = banques.ouvrir_session(etat["app_id"], CLE["pem"], request.args["code"])
+        nouveaux = banques.ouvrir_session(etat["app_id"], CLE["pem"], args["code"])
         for uid, cpt in nouveaux.items():  # même compte relié à nouveau : on garde son compte du plan
             ancien = next((k for k, v in etat["comptes"].items() if (v["banque"], v["nom"], v["fin"]) == (cpt["banque"], cpt["nom"], cpt["fin"])), None)
             if ancien:

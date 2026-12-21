@@ -58,13 +58,18 @@
       <button class="{{ bouton2 }}">+ Relier une banque</button>
       <span class="text-xs {{ doux }} ml-1">Charge la liste des banques françaises.</span></form>
   {% else %}
-    <form method="post" action="{{ url_for('banques_relier') }}" class="flex flex-wrap gap-3 items-end"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <form method="post" action="{{ url_for('banques_relier') }}" target="_blank" class="flex flex-wrap gap-3 items-end"><input type="hidden" name="csrf" value="{{ csrf }}">
       <label class="text-sm flex-1 min-w-48">Relier une banque
         <input list="liste-banques" name="banque" required placeholder="Tape le nom de ta banque" class="{{ champ }} mt-1 w-full"></label>
       <datalist id="liste-banques">{% for nom in etat.liste|sort %}<option value="{{ nom }}">{% endfor %}</datalist>
       <button class="{{ bouton }}">Relier</button>
     </form>
-    <p class="text-xs {{ doux }} mt-2">Tu valides l'accès sur le site de ta banque : Trésora ne voit jamais tes identifiants.</p>
+    <p class="text-xs {{ doux }} mt-2">La banque s'ouvre dans un nouvel onglet : tu y valides l'accès, Trésora ne voit jamais tes identifiants. À la fin, l'onglet affiche une page « inaccessible » : c'est normal, copie son adresse et colle-la ci-dessous.</p>
+    <form method="post" action="{{ url_for('banques_coller') }}" class="flex flex-wrap gap-3 items-end mt-3"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <label class="text-sm flex-1 min-w-48">Adresse de la page de retour
+        <input type="text" name="adresse" required placeholder="https://127.0.0.1:8765/banques/retour?state=…&code=…" autocomplete="off" class="{{ champ }} mt-1 w-full"></label>
+      <button class="{{ bouton }}">Terminer la liaison</button>
+    </form>
   {% endif %}
   </div>
 </section>

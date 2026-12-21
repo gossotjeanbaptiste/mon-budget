@@ -305,6 +305,19 @@ def deviner_categorie(libelle, ops_plan):
     return ""
 
 
+def deviner_livret(libelle, compte):
+    """« VIR LIVRET JEUNE … » sur le compte courant : virement avec ce livret (son solde suit sans être relié)."""
+    texte = " ".join(re.split(r"[^\w]+", _normal_espaces(libelle)))
+    for nom, motif in (("Livret jeune", r"\blivret jeune\b|\bliv jeune\b"), ("Livret A", r"\blivret a\b|\bliv a\b")):
+        if nom != compte and re.search(motif, texte):
+            return "virement:" + nom
+    return ""
+
+
+def _normal_espaces(s):
+    return unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode().lower()
+
+
 def trier(candidats, etat, ops_plan, annee):
     """Ajoute à « à valider » ce qui est nouveau ; renvoie (ajoutés, déjà dans le plan, hors de l'année)."""
     vus = set(etat["vus"]) | {a["cle"] for a in etat["a_valider"]}
@@ -325,7 +338,7 @@ def trier(candidats, etat, ops_plan, annee):
             deja += 1
             etat["vus"].append(c["cle"])
             continue
-        etat["a_valider"].append({**c, "categorie": deviner_categorie(c["libelle"], ops_plan)})
+        etat["a_valider"].append({**c, "categorie": deviner_livret(c["libelle"], c["compte"]) or deviner_categorie(c["libelle"], ops_plan)})
         vus.add(c["cle"])
         ajoutes += 1
     del etat["vus"][:-5000]  # la mémoire des opérations déjà vues ne grossit pas sans fin

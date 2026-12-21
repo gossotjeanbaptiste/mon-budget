@@ -126,7 +126,8 @@
       <td class="py-2 pr-3 whitespace-nowrap">{{ a.compte }}</td>
       <td class="py-2 pr-3"><select name="categorie_{{ a.cle }}" aria-label="Catégorie de {{ a.libelle }}" class="{{ champ }} w-full">
         <option value="">Sans catégorie</option>
-        {% for c in categories %}<option {{ 'selected' if a.categorie == c }}>{{ c }}</option>{% endfor %}</select></td>
+        <optgroup label="Virement entre mes comptes">{% for c in comptes if c != a.compte %}<option value="virement:{{ c }}" {{ 'selected' if a.categorie == 'virement:' ~ c }}>↔ Virement avec {{ c }}</option>{% endfor %}</optgroup>
+        <optgroup label="Catégories">{% for c in categories %}<option {{ 'selected' if a.categorie == c }}>{{ c }}</option>{% endfor %}</optgroup></select></td>
       <td class="py-2 px-4 text-center"><input type="checkbox" name="proche_{{ a.cle }}" aria-label="Pour {{ proche }}" class="h-4 w-4"></td>
       <td class="py-2 text-right num whitespace-nowrap {{ 'text-emerald-700 dark:text-emerald-400' if a.montant > 0 }}">{{ '+' if a.montant > 0 }}{{ eur(a.montant) }}</td>
     </tr>

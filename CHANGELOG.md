@@ -11,6 +11,7 @@ Les changements pas encore publiés vont dans « Non publié ».
 - Logo (un coffre ouvert au fond d'un trou de sable) dans la barre latérale et comme icône d'onglet.
 - Page Banques : relier ses comptes via Enable Banking (mode gratuit pour ses propres comptes) et synchroniser au clic, ou importer un relevé CSV ou OFX. Les nouvelles opérations sont proposées à valider (catégorie devinée, case « pour un proche ») avant d'être écrites dans le plan, avec sauvegarde. Celles déjà dans le plan (même compte, même montant, à 3 jours près) sont écartées.
 - Virements avec un livret non relié (« VIR LIVRET JEUNE … » sur le compte courant) reconnus et écrits comme « Virement entre mes comptes » : le solde du livret suit. Choix possible à la main pour les autres.
+- Opérations en attente de débit récupérées à part, hors Excel : « Passer en débitée » ou « Supprimer » (paiement temporaire). Une opération débitée par la banque quitte seule l'attente ; une qui n'est plus renvoyée est signalée.
 - Page de connexion : mot de passe choisi au premier lancement, demandé à chaque lancement, avec un écran d'ouverture qui révèle le logo. Boutons « Verrouiller » et « Quitter Trésora » dans la barre latérale.
 - Clé privée Enable Banking gardée chiffrée par un mot de passe, déverrouillée une fois par lancement.
 

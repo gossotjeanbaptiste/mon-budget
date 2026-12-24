@@ -59,10 +59,13 @@
   {% else %}
     <form method="post" action="{{ url_for('banques_relier') }}" target="_blank" class="flex flex-wrap gap-3 items-end"><input type="hidden" name="csrf" value="{{ csrf }}">
       <label class="text-sm flex-1 min-w-48">Relier une banque
-        <input list="liste-banques" name="banque" required placeholder="Tape le nom de ta banque" class="{{ champ }} mt-1 w-full"></label>
-      <datalist id="liste-banques">{% for nom in etat.liste|sort %}<option value="{{ nom }}">{% endfor %}</datalist>
+        <select name="banque" required class="{{ champ }} mt-1 w-full">
+          <option value="">Choisis ta banque</option>
+          {% for nom in etat.liste|sort %}<option value="{{ nom }}">{{ nom }}</option>{% endfor %}</select></label>
       <button class="{{ bouton }}">Relier</button>
+      <button form="actualiser-liste" class="{{ bouton2 }}" title="Redemande à Enable Banking les banques disponibles">Actualiser la liste</button>
     </form>
+    <form method="post" action="{{ url_for('banques_liste') }}" id="actualiser-liste"><input type="hidden" name="csrf" value="{{ csrf }}"></form>
     <p class="text-xs {{ doux }} mt-2">La banque s'ouvre dans un nouvel onglet : tu y valides l'accès, Trésora ne voit jamais tes identifiants. À la fin, l'onglet affiche une page « inaccessible » : c'est normal, copie son adresse et colle-la ci-dessous.</p>
     <form method="post" action="{{ url_for('banques_coller') }}" class="flex flex-wrap gap-3 items-end mt-3"><input type="hidden" name="csrf" value="{{ csrf }}">
       <label class="text-sm flex-1 min-w-48">Adresse de la page de retour

@@ -5,6 +5,8 @@ Les changements pas encore publiés vont dans « Non publié ».
 
 ## Non publié
 
+## 1.2.0 — 2026-12-24
+
 ### Modifié
 - Page Banques : la banque à relier se choisit dans un menu déroulant, au lieu de taper son nom. Un bouton « Actualiser la liste » redemande les banques disponibles à Enable Banking.
 

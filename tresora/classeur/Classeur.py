@@ -30,3 +30,4 @@ class Classeur:
         self.col = {nom: i + 1 for i, nom in enumerate(self.entetes)}
         self.plan = next((n for n in self.wb.sheetnames if re.fullmatch(r"Plan \d{4}", n)), None)
         self.col_prevu = "Prévu ?" if "Prévu ?" in self.col else "Dans le plan ?"
+        self.debites = classeur._debites(self)  # à l'ouverture : enregistrer() en déduit de combien les soldes ont bougé

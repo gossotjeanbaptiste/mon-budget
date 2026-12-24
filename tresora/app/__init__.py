@@ -99,6 +99,7 @@ from .banques_comptes import banques_comptes  # noqa: E402,F401
 from ._banques_oublier import _banques_oublier  # noqa: E402,F401
 from .banques_oublier import banques_oublier  # noqa: E402,F401
 from ._pluriel import _pluriel  # noqa: E402,F401
+from ._noter_soldes_banque import _noter_soldes_banque  # noqa: E402,F401
 from ._banques_synchroniser import _banques_synchroniser  # noqa: E402,F401
 from .banques_synchroniser import banques_synchroniser  # noqa: E402,F401
 from ._banques_attente import _banques_attente  # noqa: E402,F401

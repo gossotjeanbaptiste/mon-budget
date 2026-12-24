@@ -14,4 +14,5 @@ def test_lire_virement():
                              ({"vers": "Compte courant"}, "différents")):
         with pytest.raises(ErreurClasseur, match=message):
             lire_virement(VIR | mauvais, 2026)
+    assert lire_virement(VIR | {"montant": "1\u202f234,50\u00a0€"}, 2026)["montant"] == 1234.5  # copié d'un site
     assert len(lire_virement(VIR | {"remarque": "x" * 500}, 2026)["remarque"]) == 200

@@ -10,7 +10,7 @@ def suivre_attente(etat, candidats, comptes):
     Renvoie (candidats débités à trier, nouvelles en attente, débitées depuis, disparues)."""
     vues_en_attente = {c["cle"] for c in candidats if c.get("attente")}
     passees = [c for c in candidats if not c.get("attente")]
-    utilisees, deja_valide, debitees, disparues = set(), set(), 0, 0
+    utilisees, debitees, disparues = set(), 0, 0
     garder = []
     for p in etat["attente_debit"]:
         if p["compte"] not in comptes:
@@ -34,10 +34,9 @@ def suivre_attente(etat, candidats, comptes):
             b = next((b for b in passees if b["cle"] not in utilisees and banques._debite(a, b)), None)
             if b:
                 utilisees.add(b["cle"])
-                deja_valide.add(b["cle"])
                 etat["vus"].append(b["cle"])
                 a.pop("venait_attente")
     connues = {p["cle"] for p in garder} | set(etat["vus"])
     nouvelles = [c for c in candidats if c.get("attente") and c["cle"] not in connues]
     etat["attente_debit"] = garder + nouvelles
-    return [b for b in passees if b["cle"] not in deja_valide], len(nouvelles), debitees, disparues
+    return passees, len(nouvelles), debitees, disparues

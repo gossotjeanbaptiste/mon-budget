@@ -6,6 +6,7 @@ from flask import url_for
 from pathlib import Path
 from werkzeug.utils import secure_filename
 
+from tresora import classeur
 from tresora.classeur import ErreurClasseur
 import tresora.app as appli
 
@@ -21,7 +22,7 @@ def fichier():
                     raise ErreurClasseur("Choisis un fichier .xlsx.")
                 appli.FICHIERS.mkdir(exist_ok=True)
                 cible = appli.FICHIERS / nom
-                envoi.save(cible)
+                appli.recevoir_plan(envoi, cible)
                 appli.choisir_fichier(cible)
                 flash(f"Fichier chargé : {nom}. C'est une copie : ton fichier d'origine n'est pas modifié.", "ok")
             else:
@@ -34,5 +35,5 @@ def fichier():
         except ErreurClasseur as e:
             flash(str(e), "erreur")
     actuel = appli.fichier_actuel()
-    nb = len(list(appli.SAUVEGARDES.glob(f"{actuel.stem} *.xlsx"))) if actuel and appli.SAUVEGARDES.exists() else 0
+    nb = len(classeur.sauvegardes(appli.SAUVEGARDES, actuel.stem)) if actuel else 0
     return render_template("fichier.html", chemin=actuel, existe=bool(actuel and actuel.is_file()), nb_sauvegardes=nb)

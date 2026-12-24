@@ -22,4 +22,4 @@ def test_operations_en_attente():
     jour = date.today()
     debit = banques._candidat("b3", jour, "CARTE CAFE", -9.0, "Compte courant", "banque")
     passees, *_ = banques.suivre_attente(etat, [debit], {"Compte courant"})
-    assert passees == [] and "b3" in etat["vus"]
+    assert "b3" in etat["vus"] and banques.trier(passees, etat, [], jour.year) == (0, 0, 0)

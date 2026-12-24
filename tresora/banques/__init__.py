@@ -56,4 +56,6 @@ from ._mot_cle import _mot_cle  # noqa: E402,F401
 from .deviner_categorie import deviner_categorie  # noqa: E402,F401
 from .deviner_livret import deviner_livret  # noqa: E402,F401
 from ._normal_espaces import _normal_espaces  # noqa: E402,F401
+from ._pareilles import _pareilles  # noqa: E402,F401
+from ._cle_unique import _cle_unique  # noqa: E402,F401
 from .trier import trier  # noqa: E402,F401

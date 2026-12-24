@@ -11,5 +11,6 @@ def test_texte_de_la_banque_echappe_dans_la_page(plan, client):
     banques.enregistrer(appli.BANQUES, etat)
     page = client.get("/banques").get_data(as_text=True)
     assert "<img src=x" not in page and "&lt;img src=x" in page
-    rep = client.get("/banques/retour?error=x&error_description=<b>gras</b>", follow_redirects=True)
-    assert "<b>gras</b>" not in rep.get_data(as_text=True)
+    rep = client.post("/banques/coller", data={"csrf": client.jeton, "adresse": "https://x/?error=x&error_description=<b>gras</b>"},
+                      follow_redirects=True)
+    assert "<b>gras</b>" not in rep.get_data(as_text=True) and "&lt;b&gt;gras" in rep.get_data(as_text=True)

@@ -1,26 +1,12 @@
-from datetime import date
-
 from tresora import classeur
 
 
 def lire_operation(form, annee, prevu_manuel):
     """Vérifie le formulaire et renvoie une opération propre, ou lève ErreurClasseur."""
-    try:
-        d = date.fromisoformat(form.get("date", ""))
-    except ValueError:
-        raise classeur.ErreurClasseur("La date n'est pas valide.")
-    if d.year != annee:
-        raise classeur.ErreurClasseur(f"La date doit être en {annee}, comme le fichier.")
+    d, montant = classeur._lire_date_montant(form, annee)
     libelle = (form.get("libelle") or "").strip()
     if not libelle or len(libelle) > 120:
         raise classeur.ErreurClasseur("Le libellé est obligatoire (120 caractères au plus).")
-    m = (form.get("montant") or "").replace(",", ".").replace(" ", "").replace("€", "")
-    try:
-        montant = round(float(m), 2)
-    except ValueError:
-        raise classeur.ErreurClasseur("Le montant n'est pas un nombre.")
-    if not 0 < montant < 1_000_000:
-        raise classeur.ErreurClasseur("Le montant doit être positif.")
     compte = form.get("compte")
     if compte not in classeur.COMPTES:
         raise classeur.ErreurClasseur("Choisis un compte dans la liste.")

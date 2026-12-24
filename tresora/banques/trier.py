@@ -9,17 +9,18 @@ def trier(candidats, etat, ops_plan, annee):
     # chaque opération du plan ne peut couvrir qu'un seul candidat ; ±3 jours car la banque passe souvent l'opération plus tard
     libres = [o for o in ops_plan if o["date"]]
     ajoutes = deja = hors = 0
-    for c in sorted(candidats, key=lambda c: c["date"]):
-        if c["cle"] in vus:
-            continue
+    # d'abord les opérations déjà vues : leur ligne du plan est prise, un nouvel achat identique ne peut pas s'y cacher
+    for c in sorted(candidats, key=lambda c: (c["cle"] not in etat["vus"], c["date"])):
         d = date.fromisoformat(c["date"])
+        if c["cle"] in vus:
+            if c["cle"] in etat["vus"] and (pareil := banques._pareilles(c, d, libres)):
+                libres.remove(pareil[0])
+            continue
         if d.year != annee:
             hors += 1
             continue
-        pareil = [o for o in libres if o["compte"] == c["compte"] and round(o["montant"], 2) == c["montant"]
-                  and abs((o["date"] - d).days) <= 3]
-        if pareil:
-            libres.remove(min(pareil, key=lambda o: abs((o["date"] - d).days)))
+        if pareil := banques._pareilles(c, d, libres):
+            libres.remove(pareil[0])
             deja += 1
             etat["vus"].append(c["cle"])
             continue

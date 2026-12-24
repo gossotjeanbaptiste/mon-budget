@@ -14,7 +14,7 @@ def accueil():
     c = appli.ouvrir()
     if not c:
         return redirect(url_for("fichier"))
-    r = classeur.resume(c)
+    r = classeur.resume(c, appli.departs(c))
     ev, an = r["evolution"], r["annee"]
     periode = request.args.get("p") if request.args.get("p") in appli.PERIODES else "an"
     fins = appli.fins_de_mois(ev, an)

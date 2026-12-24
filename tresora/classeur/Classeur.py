@@ -10,6 +10,8 @@ class Classeur:
     Tout ce qu'on en fait passe par les fonctions du paquet : classeur.operations(c), classeur.ajouter(c, op)…"""
 
     def __init__(self, chemin):
+        if not chemin:
+            raise classeur.ErreurClasseur("Choisis d'abord ton plan Excel sur la page Fichier.")
         self.chemin = Path(chemin)
         if not self.chemin.is_file():
             raise classeur.ErreurClasseur(f"Le fichier « {self.chemin} » est introuvable.")

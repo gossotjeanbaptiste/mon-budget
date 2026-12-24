@@ -4,7 +4,6 @@ import tresora.app as appli
 
 
 def fichier_actuel():
-    if f := appli.lire_config().get("fichier"):
-        if Path(f).is_file():  # un chemin venu d'un autre PC (E:\...) ne doit pas masquer le plan trouvé ici
-            return Path(f)
-    return appli.par_defaut()
+    """Le plan choisi sur la page Fichier, même introuvable, ou None : Trésora n'en cherche jamais un tout seul."""
+    f = appli.lire_config().get("fichier")
+    return Path(f) if f else None

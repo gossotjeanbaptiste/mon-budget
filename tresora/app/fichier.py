@@ -34,5 +34,5 @@ def fichier():
         except ErreurClasseur as e:
             flash(str(e), "erreur")
     actuel = appli.fichier_actuel()
-    nb = len(list(appli.SAUVEGARDES.glob(f"{actuel.stem} *.xlsx"))) if appli.SAUVEGARDES.exists() else 0
-    return render_template("fichier.html", chemin=actuel, existe=actuel.is_file(), nb_sauvegardes=nb)
+    nb = len(list(appli.SAUVEGARDES.glob(f"{actuel.stem} *.xlsx"))) if actuel and appli.SAUVEGARDES.exists() else 0
+    return render_template("fichier.html", chemin=actuel, existe=bool(actuel and actuel.is_file()), nb_sauvegardes=nb)

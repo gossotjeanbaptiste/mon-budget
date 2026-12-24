@@ -5,6 +5,11 @@ Les changements pas encore publiés vont dans « Non publié ».
 
 ## Non publié
 
+## 1.2.1 — 2026-12-24
+
+### Modifié
+- Plus de plan par défaut : Trésora n'ouvre que le fichier choisi sur la page Fichier. S'il est introuvable, il le dit au lieu d'en prendre un autre.
+
 ## 1.2.0 — 2026-12-24
 
 ### Modifié

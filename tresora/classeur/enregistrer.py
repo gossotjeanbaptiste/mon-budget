@@ -9,6 +9,7 @@ from tresora import classeur
 
 def enregistrer(cl, dossier_sauvegardes, garder=20):
     """Sauvegarde l'ancienne version, puis remplace le fichier d'un coup (jamais à moitié écrit)."""
+    classeur._suivre_soldes(cl)
     classeur._validations(cl)
     cl.wb.calculation.fullCalcOnLoad = True  # Excel recalcule tout à l'ouverture
     dossier = Path(dossier_sauvegardes)

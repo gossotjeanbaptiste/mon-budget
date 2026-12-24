@@ -7,7 +7,7 @@
 <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
 <section class="md:col-span-2 xl:col-span-1 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 p-5">
   <h2 class="font-semibold mb-1">Fichier utilisé</h2>
-  <p class="text-sm break-all {{ 'text-zinc-700 dark:text-zinc-300' if existe else 'text-amber-800 dark:text-amber-300' }}">{{ chemin }}{% if not existe %} — introuvable{% endif %}</p>
+  <p class="text-sm break-all {{ 'text-zinc-700 dark:text-zinc-300' if existe else 'text-amber-800 dark:text-amber-300' }}">{% if chemin %}{{ chemin }}{% if not existe %} : introuvable{% endif %}{% else %}Aucun plan choisi{% endif %}</p>
   <p class="text-xs text-zinc-500 dark:text-zinc-400 mt-1">L'appli modifie directement ce fichier. Avant chaque modification, elle garde une copie dans le dossier « sauvegardes » de l'appli ({{ nb_sauvegardes }} pour l'instant, 20 au plus).</p>
   {% if existe %}<a href="{{ url_for('telecharger') }}" class="inline-block mt-3 rounded-lg border border-zinc-300 dark:border-zinc-700 px-4 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-800">Télécharger une copie</a>{% endif %}
 </section>
@@ -16,7 +16,7 @@
     <form method="post" class="grid gap-3">
       <input type="hidden" name="csrf" value="{{ csrf }}">
       <label class="text-sm">Chemin complet du fichier
-        <input type="text" name="chemin" required value="{{ chemin }}" class="{{ champ }}">
+        <input type="text" name="chemin" required value="{{ chemin or '' }}" class="{{ champ }}">
       </label>
       <button class="justify-self-start rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold px-4 py-2">Ouvrir</button>
       <p class="text-xs text-zinc-500 dark:text-zinc-400">Astuce : dans l'Explorateur, Maj + clic droit sur le fichier → « Copier en tant que chemin d'accès ».</p>

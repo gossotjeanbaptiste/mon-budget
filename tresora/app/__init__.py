@@ -35,7 +35,6 @@ PERIODES = {"1m": ("1 mois", 30), "3m": ("3 mois", 91), "6m": ("6 mois", 182), "
 # ---------- Banques : Enable Banking et relevés ----------
 
 # une fonction par fichier ; ré-exportées ici : appeler et remplacer (tests) par appli.nom
-from .par_defaut import par_defaut  # noqa: E402,F401
 from .lire_config import lire_config  # noqa: E402,F401
 from .ecrire_config import ecrire_config  # noqa: E402,F401
 from .fichier_actuel import fichier_actuel  # noqa: E402,F401

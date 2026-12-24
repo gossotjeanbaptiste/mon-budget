@@ -5,6 +5,8 @@ Les changements pas encore publiés vont dans « Non publié ».
 
 ## Non publié
 
+## 1.3.2 — 2026-12-24
+
 ### Corrigé
 - Synchro : un achat identique à un autre (même montant, à 3 jours près) est toujours proposé, même s'il arrive à une synchro suivante ou le même jour sans référence de la banque.
 - Synchro : passer d'un plan à celui d'une autre année ne fait plus sauter d'opérations en janvier.

@@ -16,7 +16,9 @@ def _finir_liaison(args):
     for uid, cpt in nouveaux.items():  # même compte relié à nouveau : on garde son compte du plan
         ancien = next((k for k, v in etat["comptes"].items() if (v["banque"], v["nom"], v["fin"]) == (cpt["banque"], cpt["nom"], cpt["fin"])), None)
         if ancien:
-            cpt |= {"plan": etat["comptes"].pop(ancien)["plan"]}
+            v = etat["comptes"].pop(ancien)
+            # « id » : premier identifiant du compte, dont dépendent les clés des opérations déjà vues
+            cpt |= {k: v[k] for k in ("plan", "depuis", "reprises", "historique") if k in v} | {"id": v.get("id", ancien)}
         etat["comptes"][uid] = cpt
     banques.enregistrer(appli.BANQUES, etat)
     return f"{len(nouveaux)} compte{'s' if len(nouveaux) > 1 else ''} relié{'s' if len(nouveaux) > 1 else ''}. Choisis leur compte dans le plan, puis synchronise."

@@ -13,5 +13,9 @@ def valeur(cl, feuille, cellule, prof=0):
         try:
             return classeur._arith(v[1:])
         except (ValueError, SyntaxError, ZeroDivisionError):
-            return classeur.nombre(cl.cache[feuille][cellule].value)
+            calculee = cl.cache[feuille][cellule].value
+            if calculee is None:  # chaque écriture de Trésora efface les résultats gardés par Excel : mieux vaut le dire que lire 0
+                raise classeur.ErreurClasseur(f"La case {cellule} de « {feuille} » contient une formule que Trésora ne sait pas calculer ({v}) : "
+                                              "remplace-la par son résultat, ou ouvre puis enregistre le plan dans Excel.")
+            return classeur.nombre(calculee)
     return classeur.nombre(v)

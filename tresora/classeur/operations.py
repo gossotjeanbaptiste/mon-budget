@@ -7,7 +7,7 @@ def operations(cl):
     ops = []
     for r, c in classeur._lignes_table(cl, cl.ws, classeur.TABLE):
         d = c["Date"].value
-        entree, sortie = classeur.nombre(c["Rentrée (€)"].value), classeur.nombre(c["Dépense (€)"].value)
+        entree, sortie = (classeur.valeur(cl, classeur.FEUILLE, c[k].coordinate) for k in ("Rentrée (€)", "Dépense (€)"))
         if not isinstance(d, datetime) and not (entree or sortie):
             continue  # ligne vide
         d = d.date() if isinstance(d, datetime) else None

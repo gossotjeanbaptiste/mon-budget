@@ -56,6 +56,10 @@ from ._verifier_ligne import _verifier_ligne  # noqa: E402,F401
 from ._redimensionner import _redimensionner  # noqa: E402,F401
 from ._plage import _plage  # noqa: E402,F401
 from ._validations import _validations  # noqa: E402,F401
+from .sauvegardes import sauvegardes  # noqa: E402,F401
+from .sauvegarder import sauvegarder  # noqa: E402,F401
+from .remplacer import remplacer  # noqa: E402,F401
 from .enregistrer import enregistrer  # noqa: E402,F401
+from ._lire_date_montant import _lire_date_montant  # noqa: E402,F401
 from .lire_virement import lire_virement  # noqa: E402,F401
 from .lire_operation import lire_operation  # noqa: E402,F401

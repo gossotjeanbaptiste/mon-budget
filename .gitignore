@@ -3,6 +3,7 @@
 ~$*
 /sauvegardes/
 config.json
+config.tmp
 __pycache__/
 .pytest_cache/
 .coverage

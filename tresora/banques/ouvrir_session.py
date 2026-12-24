@@ -8,5 +8,5 @@ def ouvrir_session(app_id, cle, code):
         iban = (a.get("account_id") or {}).get("iban") or ""
         comptes[a["uid"]] = {"nom": a.get("name") or a.get("product") or "Compte", "fin": iban[-4:],
                              "banque": (rep.get("aspsp") or {}).get("name", ""), "jusqua": (rep.get("access") or {}).get("valid_until", ""),
-                             "plan": "", "solde": None, "depuis": ""}
+                             "plan": "", "solde": None}
     return comptes

@@ -15,3 +15,5 @@ def verrouiller_inactif():
         appli.CLE["pem"] = ""
         return  # exiger_connexion renvoie vers la connexion ; une écriture en cours n'a pas lieu
     session["vu"] = maintenant
+    if appli.CLE["pem"]:
+        appli._programmer_oubli()

@@ -26,7 +26,7 @@ def test_synchroniser(plan, client, monkeypatch):
     assert appels[0] == date(2026, 1, 1) and appels[1] == max(date(2026, 1, 1), date.today() - timedelta(days=89))
     etat = banques.charger(appli.BANQUES)
     cpt = etat["comptes"]["u1"]
-    assert cpt["solde"] == 432.1 and cpt["depuis"] == (date.today() - timedelta(days=7)).isoformat()
+    assert cpt["solde"] == 432.1 and cpt["reprises"] == {"2026": (date.today() - timedelta(days=10)).isoformat()}
     assert [h["libelle"] for h in cpt["historique"]] == ["CARTE LIDL", "Lidl"]
     assert [a["categorie"] for a in etat["a_valider"]] == ["Courses", "Courses"]  # devinée d'après « Lidl » dans le plan
     assert len(etat["attente_debit"]) == 1

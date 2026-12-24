@@ -29,7 +29,7 @@ python -m pytest -k appli  # un sous-ensemble
   - `static/` : `app.css` (Tailwind déjà généré, versionné), `anim.js` et `logo.png` (logo sans texte, aussi icône d'onglet).
   - `tailwind/` : `style.css` et `tailwind.config.js`, sources de `static/app.css`.
 - `tests/` : pytest, sans réseau, un test par fichier, rangés par thème (`appli/`, `banques/`, `fonctions/`, `securite/`). Les aides sont dans `tests/aides/` (une par fichier, dont `plan_essai.py` qui fabrique un plan factice pour que les tests tournent partout) et les fixtures dans `conftest.py`, où chaque test reçoit ses propres dossiers. Quelques tests utilisent aussi des copies des vrais plans quand ils sont là. `securite/` : un test par point de `docs/securite.md`.
-- `licences/polices/` : police Space Grotesk (OFL) utilisée pour le nom sur le logo.
+- `licences/polices/` : licence OFL de la police Space Grotesk (`web/static/SpaceGrotesk.ttf`), utilisée pour le nom sur le logo et l'écran d'ouverture.
 - `.github/` : `workflows/tests.yml` (tests à chaque envoi) et `readme/logo.png` (logo avec le nom).
 - `Lancer Trésora.bat` : installe les dépendances manquantes puis lance l'appli.
 - Non versionnés : les `.xlsx`, `sauvegardes/`, `fichiers/` (fichiers chargés depuis la page Fichier), `banques/` (identifiant Enable Banking, clé privée chiffrée, comptes reliés, opérations à valider) et `config.json`.

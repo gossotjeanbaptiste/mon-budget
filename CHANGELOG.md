@@ -5,6 +5,8 @@ Les changements pas encore publiés vont dans « Non publié ».
 
 ## Non publié
 
+## 1.2.2 — 2026-12-24
+
 ### Corrigé
 - « Mes comptes » et « Répartition » (plan 2026) : soldes et courbes restent justes après de nouvelles opérations, même si les soldes de Synthèse n'ont pas été recopiés. Trésora retient les soldes du 1er janvier dans `config.json`.
 

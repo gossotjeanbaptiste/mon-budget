@@ -46,7 +46,7 @@ def resume(cl, departs=None):
     a_payer = sum(max(0, round(x["prevu"] - x["fait"], 2)) for x in charges)
 
     en_attente = -sum(o["montant"] for o in ops if classeur._en_attente(o))
-    banque = round(sum(classeur.valeur(cl, syn, f"E{r}") for r in (18, 19, 20)) - en_attente, 2)
+    banque = round(sum(classeur.valeur(cl, syn, case) for case in classeur.CASES_SOLDES.values()) - en_attente, 2)
 
     mois = [{"nom": classeur.MOIS[i], "entree": 0.0, "sortie": 0.0} for i in range(12)]
     cats = {}

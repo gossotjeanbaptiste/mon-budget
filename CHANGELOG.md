@@ -5,6 +5,9 @@ Les changements pas encore publiés vont dans « Non publié ».
 
 ## Non publié
 
+### Ajouté
+- Synthèse : les trois soldes de « Contrôle avec la banque » se mettent à jour tout seuls. Chaque opération ajoutée, modifiée ou supprimée fait bouger le solde de son compte, et chaque synchro y note le solde donné par la banque pour les comptes reliés.
+
 ## 1.2.2 — 2026-12-24
 
 ### Corrigé

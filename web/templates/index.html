@@ -30,7 +30,7 @@
         {% if r.ecart|abs < 0.01 %}
         <span class="rounded-full border border-emerald-200 dark:border-emerald-900 bg-emerald-50 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 text-xs px-3 py-1 inline-flex items-center gap-2"><span class="relative inline-flex w-2 h-2" aria-hidden="true"><span class="absolute -inset-1 rounded-full bg-emerald-500 respire"></span><span class="relative w-2 h-2 rounded-full bg-emerald-500"></span></span>À jour avec la banque</span>
         {% else %}
-        <span class="rounded-full border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950 text-amber-900 dark:text-amber-200 text-xs px-3 py-1 num" title="Recopie tes soldes dans Synthèse (Excel), ou vérifie une opération">⚠ Écart de {{ eur(r.ecart) }} avec la banque</span>
+        <span class="rounded-full border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950 text-amber-900 dark:text-amber-200 text-xs px-3 py-1 num" title="Synchronise ta banque, puis vérifie qu'il ne manque pas une opération">⚠ Écart de {{ eur(r.ecart) }} avec la banque</span>
         {% endif %}
         <nav class="inline-flex rounded-lg bg-zinc-100 dark:bg-zinc-800 p-1 text-sm" aria-label="Période">
           {% for k, (nom, _) in PERIODES.items() %}

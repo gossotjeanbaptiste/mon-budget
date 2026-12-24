@@ -35,7 +35,8 @@ def _banques_synchroniser():
     candidats, attente, debitees, disparues = banques.suivre_attente(etat, candidats, {c["plan"] for c in relies.values()})
     ajoutes, deja, hors = banques.trier(candidats, etat, classeur.operations(c), an)
     banques.enregistrer(appli.BANQUES, etat)
+    avertissement = appli._noter_soldes_banque(etat, relies)
     return (f"Synchro faite : {ajoutes} nouvelle{appli._pluriel(ajoutes)} à valider, {deja} déjà dans le plan"
             + (f", {attente} en attente de débit" if attente else "")
             + (f", {debitees} débitée{appli._pluriel(debitees)} depuis" if debitees else "")
-            + (f", {disparues} paiement{appli._pluriel(disparues)} temporaire{appli._pluriel(disparues)} levé{appli._pluriel(disparues)}" if disparues else "") + ".")
+            + (f", {disparues} paiement{appli._pluriel(disparues)} temporaire{appli._pluriel(disparues)} levé{appli._pluriel(disparues)}" if disparues else "") + "." + avertissement)

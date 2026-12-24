@@ -8,12 +8,12 @@
 .dark { --fond: #09090b; --texte: #f4f4f5; --doux: #a1a1aa; --carte: #18181b; --bord: #27272a; }
 
 .page-connexion {
-    min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 1rem;
+    box-sizing: border-box; min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 1rem;
     background: radial-gradient(50vmax 50vmax at 50% 35%, color-mix(in srgb, var(--or) 12%, transparent), transparent 70%), var(--fond);
     color: var(--texte); font-family: system-ui, "Segoe UI", sans-serif;
 }
 .carte-connexion {
-    width: 100%; max-width: 22rem; display: grid; gap: .75rem; padding: 1.75rem;
+    box-sizing: border-box; width: 100%; max-width: calc(25.5rem + 2px); display: grid; gap: .75rem; padding: 1.75rem;
     background: var(--carte); border: 1px solid var(--bord); border-radius: 1rem;
     box-shadow: 0 20px 50px rgb(0 0 0 / .12);
 }

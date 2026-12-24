@@ -5,6 +5,9 @@ Les changements pas encore publiés vont dans « Non publié ».
 
 ## Non publié
 
+### Corrigé
+- Page de connexion : plus de barre de défilement quand tout tient à l'écran.
+
 ## 1.3.0 — 2026-12-24
 
 ### Ajouté

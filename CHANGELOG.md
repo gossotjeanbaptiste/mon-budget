@@ -5,6 +5,21 @@ Les changements pas encore publiés vont dans « Non publié ».
 
 ## Non publié
 
+### Corrigé
+- Synchro : un achat identique à un autre (même montant, à 3 jours près) est toujours proposé, même s'il arrive à une synchro suivante ou le même jour sans référence de la banque.
+- Synchro : passer d'un plan à celui d'une autre année ne fait plus sauter d'opérations en janvier.
+- Relier une banque à nouveau : les opérations déjà validées ou ignorées ne sont plus reproposées.
+- Envoyer un fichier : il est vérifié avant de remplacer la copie du même nom, qui est d'abord sauvegardée.
+- Supprimer un virement enlève toujours les deux bonnes lignes, même avec un aller-retour le même jour.
+- Sauvegardes : un plan ne supprime plus celles d'un autre au nom proche.
+- Un montant tapé en calcul dans Excel (`=15+20`) est compté. Une formule que Trésora ne sait pas calculer est signalée, au lieu de valoir 0.
+- La liste des catégories dans Excel suit leur nombre (elle s'arrêtait à 20). Un tableau avec une « Ligne Total » est refusé avec une explication.
+- Montants : une espace spéciale copiée d'un site (« 1 234,50 ») est acceptée.
+
+### Sécurité
+- Réglages abîmés (`config.json`) : Trésora s'arrête avec un message, au lieu de laisser choisir un nouveau mot de passe. Ils sont maintenant écrits d'un coup.
+- La clé bancaire est oubliée après 15 minutes sans activité, même si aucune page n'est rouverte.
+
 ## 1.3.1 — 2026-12-24
 
 ### Corrigé

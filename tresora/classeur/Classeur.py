@@ -26,6 +26,8 @@ class Classeur:
         self.table = self.ws.tables[classeur.TABLE]
         if not self.table.ref.startswith("A"):
             raise classeur.ErreurClasseur("Le tableau des opérations doit commencer en colonne A.")
+        if self.table.totalsRowCount:
+            raise classeur.ErreurClasseur("Enlève la « Ligne Total » du tableau des opérations dans Excel : Trésora la prendrait pour une opération.")
         self.entetes = [c.name for c in self.table.tableColumns]
         self.col = {nom: i + 1 for i, nom in enumerate(self.entetes)}
         self.plan = next((n for n in self.wb.sheetnames if re.fullmatch(r"Plan \d{4}", n)), None)

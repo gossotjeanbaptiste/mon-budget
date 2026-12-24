@@ -27,7 +27,7 @@ soldes par compte et par mois, ajout de dépenses, revenus et virements, correct
 
 - **Prérequis** : Python 3.12 ou plus récent ([python.org](https://www.python.org/downloads/), cocher « Add python.exe to PATH »).
 - **Lancer** : double-clic sur `Lancer Trésora.bat`. Il installe ce qui manque, puis le navigateur s'ouvre sur http://127.0.0.1:8765. Fermer la fenêtre noire arrête l'appli.
-- **Fichier utilisé** : par défaut le plan de l'année en cours, cherché à côté de l'appli puis dans le dossier parent. Sinon, l'onglet « Fichier » permet d'en ouvrir un autre.
+- **Fichier utilisé** : celui que tu choisis dans l'onglet « Fichier ». Trésora n'en cherche jamais un tout seul.
 - **Sauvegardes** : avant chaque modification, une copie du fichier va dans `sauvegardes\` (20 dernières gardées).
 - **Ferme le fichier dans Excel** avant d'ajouter ou de modifier une opération dans l'appli.
 - **Marche sans internet** : la mise en forme Tailwind est déjà générée dans `web/static/app.css`.

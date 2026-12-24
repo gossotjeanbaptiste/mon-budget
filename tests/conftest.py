@@ -22,7 +22,7 @@ def dossiers_isoles(tmp_path, monkeypatch):
     for nom in ("CONFIG", "SAUVEGARDES", "BANQUES", "FICHIERS"):
         monkeypatch.setattr(appli, nom, tmp_path / "donnees" / {"CONFIG": "config.json"}.get(nom, nom.lower()))
     (tmp_path / "donnees").mkdir()
-    monkeypatch.setattr(appli, "DONNEES", tmp_path / "donnees")  # le plan par défaut n'est jamais cherché à côté des vrais
+    monkeypatch.setattr(appli, "DONNEES", tmp_path / "donnees")
     monkeypatch.setattr(appli, "CLE", {"pem": ""})
     monkeypatch.setattr("time.sleep", lambda s: None)  # le délai après un mauvais mot de passe
     if appli.VERROU_ECRITURE.locked():

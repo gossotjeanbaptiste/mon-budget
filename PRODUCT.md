@@ -14,7 +14,7 @@ The author: a student on Windows who tracks a personal yearly budget in an Excel
 Read and edit the yearly financial plan without opening Excel: see balances per account and per month, add an expense, income or transfer, fix or delete an operation. Success = an operation added in a few seconds, and the workbook still opens and computes correctly in Excel afterwards.
 
 ## Capabilities and Constraints
-- Works on the user's own `Plan Financier Janvier decembre AAAA.xlsx`; by default the current year's plan, found next to the app or in its parent folder. Another file can be opened from the "Fichier" page.
+- Works on the user's own `Plan Financier Janvier decembre AAAA.xlsx`; the user picks the file on the "Fichier" page. There is no default file.
 - Accounts: Compte courant, Livret jeune, Livret A.
 - Before every write, a copy goes to `sauvegardes/` (the last 20 kept). A write is refused if the operation changed since the page was loaded, or if the file is open in Excel.
 - Local only: listens on 127.0.0.1, CSRF token on every form, no network traffic.

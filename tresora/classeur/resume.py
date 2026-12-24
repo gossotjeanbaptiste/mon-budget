@@ -3,7 +3,8 @@ from datetime import date
 from tresora import classeur
 
 
-def resume(cl):
+def resume(cl, departs=None):
+    """departs : soldes au 1er janvier déjà connus (plan 2026), sinon déduits de Synthèse."""
     ops = classeur.operations(cl)
     miens = [o for o in ops if not o["maman"] and not o["virement"]]
     syn = "Synthèse"
@@ -15,14 +16,12 @@ def resume(cl):
         total_debut, maman_debut = classeur.valeur(cl, syn, "E2"), 0.0
     moi = round(total_debut - classeur.MINIMUMS - maman_debut + sum(o["montant"] for o in miens), 2)
 
-    # Solde de départ de chaque compte : donné en 2027 ; en 2026, retrouvé à partir des soldes
-    # en banque recopiés dans Synthèse, moins les opérations déjà débitées de l'année.
+    # Solde de départ de chaque compte : donné en 2027 ; en 2026, retenu ou déduit de Synthèse.
     if cl.plan:
         noms = [str(next(iter(c.values())).value or "") for _, c in depart]
         dep = {k: sum(v for n, v in zip(noms, soldes) if n.startswith(k)) for k in classeur.COMPTES}
     else:
-        banque_cpt = dict(zip(["Livret jeune", "Compte courant", "Livret A"], (classeur.valeur(cl, syn, f"E{r}") for r in (18, 19, 20))))
-        dep = {k: banque_cpt[k] - sum(o["montant"] for o in ops if o["compte"] == k and not classeur._en_attente(o)) for k in classeur.COMPTES}
+        dep = departs or classeur.departs_synthese(cl)
 
     # Soldes jour par jour (après les opérations du jour) :
     # (date, à moi, total sur mes comptes, puis un solde par compte dans l'ordre de COMPTES).

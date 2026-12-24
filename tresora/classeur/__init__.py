@@ -37,6 +37,7 @@ from ._prevus import _prevus  # noqa: E402,F401
 from ._en_attente import _en_attente  # noqa: E402,F401
 from ._point import _point  # noqa: E402,F401
 from ._lie import _lie  # noqa: E402,F401
+from .departs_synthese import departs_synthese  # noqa: E402,F401
 from .resume import resume  # noqa: E402,F401
 from .prevu_calcule import prevu_calcule  # noqa: E402,F401
 from ._ecrire_cellule import _ecrire_cellule  # noqa: E402,F401

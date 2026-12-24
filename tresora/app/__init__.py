@@ -67,6 +67,7 @@ from ._trace import _trace  # noqa: E402,F401
 from .courbe import courbe  # noqa: E402,F401
 from .repartition import repartition  # noqa: E402,F401
 from .variations import variations  # noqa: E402,F401
+from .departs import departs  # noqa: E402,F401
 from .accueil import accueil  # noqa: E402,F401
 from .contexte_formulaire import contexte_formulaire  # noqa: E402,F401
 from .operations import operations  # noqa: E402,F401
